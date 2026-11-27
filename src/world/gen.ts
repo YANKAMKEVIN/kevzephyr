@@ -39,7 +39,8 @@ function makeTrees(r: Rng, is: Island, shape: RegionDef['shape']): P2[] {
   const n = Math.min(40, Math.floor(Math.PI * is.r * is.r * dens));
   const trees: P2[] = [];
   for (let i = 0; i < n; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * is.r * 0.6;
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * is.r * 0.62;
+    if (is.kind === 'start' && d < is.r * 0.35) continue;
     trees.push({ x: Math.cos(a) * d, z: Math.sin(a) * d });
   }
   return trees;
@@ -58,7 +59,7 @@ export function generateWorld(seed = DEFAULT_SEED): World {
 
   const addIsland = (ri: number, p: P2, rad: number, top: number, kind: Island['kind'], cone: number, bump: number): Island => {
     const is: Island = { id: islands.length, region: ri, kind, x: p.x, z: p.z, r: rad, top, seed: Math.floor(r() * 1e9), cone, bump, trees: [], cairn: false };
-    is.trees = kind === 'shrine' || kind === 'peak' ? [] : makeTrees(r, is, REGIONS[ri].shape);
+    is.trees = kind === 'shrine' ? [] : makeTrees(r, is, REGIONS[ri].shape);
     islands.push(is);
     return is;
   };

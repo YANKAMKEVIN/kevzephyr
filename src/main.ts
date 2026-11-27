@@ -1,0 +1,15 @@
+import './ui/style.css';
+import { App } from './app/app';
+
+const app = new App(document.getElementById('scene') as HTMLCanvasElement);
+
+/** Point d'accès pour les parcours automatisés (e2e). */
+(window as unknown as { __kevzephyr: unknown }).__kevzephyr = {
+  get game() { return app.game; },
+  get state() { return app.state; },
+  get bot() { return app.bot; },
+  get playSeconds() { return app.playSeconds; },
+  toggleMenu: () => app.toggleMenu(),
+  resume: () => app.resume(),
+  save: () => app.save(),
+};

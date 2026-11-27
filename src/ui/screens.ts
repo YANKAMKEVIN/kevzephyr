@@ -1,0 +1,176 @@
+/** Écrans : titre, prologue, carte de région, menu (carnet, carte, réglages), fin. */
+import type { Game } from '../game/game';
+import { VISTAS, EPILOGUE, PROLOGUE } from '../game/lore';
+import { REGIONS } from '../world/regions';
+import { h, fmtDist, fmtTime, ui, ICON } from './dom';
+import { drawMap } from './map';
+
+const art = (name: string): string => `${import.meta.env.BASE_URL}art/${name}.jpg`;
+const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+
+/** Fond illustré : l'image peinte si elle existe, sinon un dégradé aux couleurs de la région. */
+export function artBg(name: string, ri: number): HTMLElement {
+  const p = REGIONS[Math.max(0, ri)].palette;
+  const el = h('div', { class: 'art-bg' });
+  el.style.background = `linear-gradient(180deg, ${hex(p.zenith)} 0%, ${hex(p.horizon)} 62%, ${hex(p.cloud)} 100%)`;
+  const img = new Image();
+  img.onload = () => { el.style.backgroundImage = `url(${img.src})`; el.classList.add('loaded'); };
+  img.src = art(name);
+  return el;
+}
+
+export function clearScreens(): void { ui().querySelectorAll('.screen').forEach((e) => e.remove()); }
+
+export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () => void, onFree: () => void): HTMLElement {
+  const el = h('div', { class: 'screen title', id: 'titre' },
+    artBg('titre', 0),
+    h('div', { class: 'title-veil' }),
+    h('div', { class: 'title-box' },
+      h('h1', {}, 'Kevzéphyr'),
+      h('p', { class: 'tagline' }, 'Un planeur, le vent, et un archipel à réveiller.'),
+      h('div', { class: 'menu-col' },
+        hasSave ? h('button', { class: 'btn primary', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : null,
+        h('button', { class: `btn ${hasSave ? '' : 'primary'}`, id: 'nouvelle', onclick: onNew }, hasSave ? 'Nouvelle partie' : 'Prendre le vent'),
+        hasSave ? h('button', { class: 'btn ghost', id: 'libre', onclick: onFree }, 'Vol libre (sans objectif)') : null,
+      ),
+      h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause'),
+    ));
+  ui().append(el);
+  return el;
+}
+
+export function storyScreen(lines: readonly string[], img: string, ri: number, button: string, onDone: () => void, id = 'recit'): HTMLElement {
+  const box = h('div', { class: 'story-box' });
+  lines.forEach((l, i) => {
+    const p = h('p', {}, l);
+    p.style.animationDelay = `${0.4 + i * 1.1}s`;
+    box.append(p);
+  });
+  const btn = h('button', { class: 'btn primary', onclick: () => { el.remove(); onDone(); } }, button);
+  btn.style.animationDelay = `${0.6 + lines.length * 1.1}s`;
+  box.append(btn);
+  const el = h('div', { class: 'screen story', id }, artBg(img, ri), h('div', { class: 'story-veil' }), box);
+  ui().append(el);
+  return el;
+}
+
+/** Bandeau de région : illustration et nom, au premier passage. */
+export function regionCard(ri: number): void {
+  const r = REGIONS[ri];
+  const el = h('div', { class: 'region-card' },
+    artBg(r.id, ri),
+    h('div', { class: 'region-card-txt' }, h('small', {}, `Région ${ri + 1} sur ${REGIONS.length}`), h('h2', {}, r.name), h('p', {}, r.subtitle)));
+  ui().append(el);
+  setTimeout(() => el.classList.add('out'), 4200);
+  setTimeout(() => el.remove(), 5200);
+}
+
+export interface Options { volume: number; music: number; quality: string; invertPitch: boolean; sensitivity: number }
+
+export type MenuTab = 'carnet' | 'carte' | 'reglages';
+
+export function menuScreen(g: Game, playSeconds: number, opts: Options, tab: MenuTab, cb: {
+  resume: () => void; quit: () => void; options: (o: Options) => void;
+}): HTMLElement {
+  const tabs: [MenuTab, string][] = [['carnet', 'Carnet'], ['carte', 'Carte'], ['reglages', 'Réglages']];
+  const body = h('div', { class: 'menu-body' });
+  const nav = h('div', { class: 'tabs' }, ...tabs.map(([k, label]) =>
+    h('button', { class: `tab ${k === tab ? 'on' : ''}`, 'data-tab': k, onclick: () => show(k) }, label)));
+  const show = (k: MenuTab) => {
+    nav.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === k));
+    body.replaceChildren(k === 'carnet' ? carnet(g, playSeconds) : k === 'carte' ? mapView(g) : settings(opts, cb.options));
+    if (k === 'carte') requestAnimationFrame(() => drawMap(body.querySelector('canvas')!, g));
+  };
+  const el = h('div', { class: 'screen menu', id: 'menu' },
+    h('div', { class: 'panel' },
+      h('div', { class: 'panel-head' }, h('h2', {}, 'Pause'), nav),
+      body,
+      h('div', { class: 'panel-foot' },
+        h('button', { class: 'btn primary', id: 'reprendre', onclick: cb.resume }, 'Reprendre'),
+        h('button', { class: 'btn ghost', onclick: cb.quit }, "Retour à l'écran titre"))));
+  ui().append(el);
+  show(tab);
+  return el;
+}
+
+function carnet(g: Game, playSeconds: number): HTMLElement {
+  const awake = g.awake.filter(Boolean).length;
+  const list = h('div', { class: 'regions' }, ...REGIONS.map((r, i) => {
+    const open = g.unlocked[i];
+    const rb = g.regionBells(i), rung = rb.filter((id) => g.rung.has(id)).length;
+    const pl = g.world.plumes.filter((p) => p.region === i), plDone = pl.filter((p) => g.plumes.has(p.id)).length;
+    const best = g.courseBest[i];
+    const c = g.world.courses[i];
+    const medal = best === undefined ? '—' : best <= c.gold ? `Or · ${best.toFixed(1)} s` : best <= c.silver ? `Argent · ${best.toFixed(1)} s` : best <= c.bronze ? `Bronze · ${best.toFixed(1)} s` : `${best.toFixed(1)} s`;
+    const v = VISTAS[i];
+    return h('div', { class: `reg ${open ? '' : 'locked'}` },
+      h('div', { class: 'reg-thumb' }, open ? artBg(r.id, i) : null),
+      h('div', { class: 'reg-info' },
+        h('h3', {}, open ? r.name : 'Région voilée'),
+        open ? h('div', { class: 'reg-stats' },
+          h('span', { html: `${ICON.bell} ${rung}/${rb.length}` }),
+          h('span', { html: `${ICON.feather} ${plDone}/${pl.length}` }),
+          h('span', { html: `${ICON.ring} ${medal}` })) : h('p', { class: 'muted' }, 'Une muraille de vent garde encore ce ciel.'),
+        open && g.vistas.has(i) ? h('p', { class: 'vista' }, h('b', {}, v.title), ' — ', v.text) : open ? h('p', { class: 'muted' }, 'Un cairn attend quelque part : pose-toi sur son île.') : null,
+        open && g.awake[i] ? h('p', { class: 'lore' }, r.lore) : null));
+  }));
+  return h('div', { class: 'carnet' },
+    h('div', { class: 'summary' },
+      h('div', {}, h('b', {}, `${awake}/${REGIONS.length - 1}`), h('small', {}, 'sanctuaires')),
+      h('div', {}, h('b', {}, `${g.rung.size}/${g.world.bells.length}`), h('small', {}, 'carillons')),
+      h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes')),
+      h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
+      h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol'))),
+    list);
+}
+
+function mapView(_g: Game): HTMLElement {
+  return h('div', { class: 'map-wrap' }, h('canvas', { class: 'map' }),
+    h('p', { class: 'legend' }, '● carillon  ▲ sanctuaire  ○ thermique  · plume  ➤ toi'));
+}
+
+function settings(o: Options, apply: (o: Options) => void): HTMLElement {
+  const row = (label: string, input: HTMLElement) => h('label', { class: 'row' }, h('span', {}, label), input);
+  const range = (v: number, min: number, max: number, step: number, set: (n: number) => void) => {
+    const i = h('input', { type: 'range', min, max, step, value: v });
+    i.addEventListener('input', () => { set(Number(i.value)); apply(o); });
+    return i;
+  };
+  const sel = h('select', {}, ...[['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Économie']].map(([v, l]) => h('option', { value: v, selected: o.quality === v }, l)));
+  sel.addEventListener('change', () => { o.quality = sel.value; apply(o); });
+  const inv = h('input', { type: 'checkbox', checked: o.invertPitch });
+  inv.addEventListener('change', () => { o.invertPitch = inv.checked; apply(o); });
+  return h('div', { class: 'settings' },
+    row('Volume des effets', range(o.volume, 0, 1, 0.05, (n) => { o.volume = n; })),
+    row('Volume de la musique', range(o.music, 0, 1, 0.05, (n) => { o.music = n; })),
+    row('Sensibilité des commandes', range(o.sensitivity, 0.5, 1.5, 0.05, (n) => { o.sensitivity = n; })),
+    row('Inverser piqué / cabré', inv),
+    row('Qualité graphique', sel),
+    h('p', { class: 'muted' }, 'Clavier : flèches ou ZQSD pour incliner et piquer, Espace pour l\'élan, E pour décoller, M pour la carte, Échap pour la pause. Manette compatible.'));
+}
+
+export function endScreen(g: Game, playSeconds: number, onFree: () => void, onTitle: () => void): HTMLElement {
+  const box = h('div', { class: 'story-box end' });
+  EPILOGUE.forEach((l, i) => { const p = h('p', {}, l); p.style.animationDelay = `${0.5 + i * 1.3}s`; box.append(p); });
+  const stats = h('div', { class: 'summary end-stats' },
+    h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol')),
+    h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
+    h('div', {}, h('b', {}, `${Math.round(g.stats.maxAlt)} m`), h('small', {}, 'plus haut')),
+    h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes')));
+  stats.style.animationDelay = `${0.8 + EPILOGUE.length * 1.3}s`;
+  const btns = h('div', { class: 'menu-row' },
+    h('button', { class: 'btn primary', id: 'continuer-vol', onclick: () => { el.remove(); onFree(); } }, 'Continuer à voler'),
+    h('button', { class: 'btn ghost', onclick: () => { el.remove(); onTitle(); } }, 'Écran titre'));
+  btns.style.animationDelay = `${1.2 + EPILOGUE.length * 1.3}s`;
+  box.append(stats, btns);
+  const el = h('div', { class: 'screen story', id: 'fin' }, artBg('fin', 0), h('div', { class: 'story-veil' }), box);
+  ui().append(el);
+  return el;
+}
+
+export function setLoading(p: number): void {
+  const bar = document.querySelector('#chargement .barre i') as HTMLElement | null;
+  if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+}
+
+export { PROLOGUE };

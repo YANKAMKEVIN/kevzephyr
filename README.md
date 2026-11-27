@@ -1,0 +1,82 @@
+# Kevzéphyr
+
+Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un archipel d'îles flottantes au-dessus d'une mer de nuages. Tu montes dans les thermiques, tu glisses le long des falaises au vent et tu te laisses porter par les rivières de vent.
+
+**Jouer : https://yankamkevin.github.io/kevzephyr/** (ordinateur, tablette et téléphone)
+
+## Le jeu
+
+- **6 régions**, chacune avec sa lumière, de l'aube du Nid à la nuit étoilée des Récifs de Brume. Chacune est gardée par une muraille de vent.
+- Fais sonner les **carillons** d'une région, puis traverse l'arche de son **sanctuaire** : il s'éveille, la muraille s'ouvre et une rivière de vent t'emporte vers la région suivante.
+- Au Sommet, les cinq carillons font s'élever la **Colonne**, qui monte jusqu'à l'Œil du Zéphyr.
+- À côté de l'histoire, tu peux :
+  - ramasser **60 plumes** (toutes les 10 plumes, ton souffle d'élan grandit) ;
+  - trouver **6 cairns** de belvédère ;
+  - courir **6 parcours de couronnes** chronométrés, avec médailles d'or, d'argent et de bronze.
+- Pas de mort : si tu tombes dans la brume, tu reviens à ton dernier perchoir.
+- Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
+
+### Commandes
+
+| | Clavier | Tactile | Manette |
+|---|---|---|---|
+| Incliner / piquer / cabrer | Flèches ou ZQSD | Bâton à gauche (où tu poses le doigt) | Stick gauche |
+| Élan (consomme le souffle) | Espace | Bouton Élan | A / RT |
+| Décoller d'un perchoir | E ou Entrée | Bouton Décoller | B |
+| Pause, carnet | Échap ou P | Bouton ⏸ | |
+| Carte | M | Bouton carte | |
+| Caméra libre | C | | |
+
+Pour se poser, il faut arriver doucement (moins de 61 km/h) et les ailes à plat. Sinon le planeur rebondit.
+
+## Technique
+
+- **TypeScript strict**, **three.js** et **Vite**, en modules courts (ESLint limite chaque fichier à 600 lignes) :
+  - `core/` : mathématiques et hasard déterministe ;
+  - `world/` : génération de l'archipel, relief et masse d'air ;
+  - `flight/` : physique du planeur (polaire de vitesse, échange d'énergie, posé et rebond) ;
+  - `game/` : règles, objectifs et événements ;
+  - `save/` : sauvegarde ;
+  - `bot/` : pilote automatique ;
+  - `render/` : ciel, nuages, îles, planeur et caméra ;
+  - `ui/`, `input/`, `audio/` : interface, commandes et sons ;
+  - `app/` : l'application, qui assemble le tout.
+- **Monde généré** à partir d'une graine, de façon déterministe. Les tests vérifient pour 8 graines que chaque carillon est atteignable et que rien ne coupe les trajectoires.
+- **Sauvegarde versionnée** :
+  - enveloppe `{v, sum, data}` avec somme de contrôle FNV-1a ;
+  - un emplacement principal et un emplacement de secours ;
+  - migrations entre versions et validation stricte ;
+  - repli en mémoire si le stockage est bloqué ou plein ;
+  - sauvegarde automatique toutes les 20 s, à chaque étape importante et à la fermeture de l'onglet.
+- **Mobile d'abord** :
+  - géométrie des îles fusionnée par région, végétation en instances, ombrage par couleurs de sommets ;
+  - ciel et nuages dessinés par des shaders légers ;
+  - résolution qui s'adapte à la fluidité mesurée (réglable : auto, haute, moyenne, économie).
+- **Pilote automatique** : il joue avec les mêmes commandes qu'un joueur (incliner, piquer, élan). Il repère les thermiques, y spirale, suit les rivières de vent et termine l'histoire sur 16 graines différentes.
+
+### Commandes de développement
+
+```bash
+npm ci
+npm run dev          # serveur local
+npm run typecheck    # types
+npm run lint         # style
+npm test             # tests unitaires et parcours complets simulés
+npm run build        # version de production (dist/)
+npm run e2e          # parcours complet dans Chromium (après build), captures dans captures-e2e/
+```
+
+Paramètres d'URL utiles :
+
+- `?graine=12` : un autre archipel ;
+- `?bot=1&vitesse=20` : regarder le pilote automatique jouer en accéléré.
+
+### Intégration continue
+
+Le fichier `.github/workflows/ci.yml` fait trois étapes :
+
+1. vérifier les types, le style, les tests et la compilation ;
+2. faire jouer toute l'histoire au pilote automatique dans un vrai navigateur, puis tester la reprise de sauvegarde et l'interface tactile ;
+3. publier sur GitHub Pages.
+
+Si une étape échoue, rien n'est publié.

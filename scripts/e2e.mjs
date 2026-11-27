@@ -1,0 +1,130 @@
+/**
+ * Parcours complet dans un vrai navigateur : le pilote automatique joue toute l'histoire en accéléré,
+ * on vérifie l'état du jeu, les menus, la sauvegarde/reprise et l'interface tactile, avec captures.
+ * Usage : npm run build && npm run e2e  (sortie : captures-e2e/)
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+
+const OUT = process.env.OUT ?? 'captures-e2e';
+const SEED = process.env.SEED ?? '7';
+const SPEED = process.env.VITESSE ?? '30';
+const PORT = 4183;
+mkdirSync(OUT, { recursive: true });
+
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+await new Promise((r) => server.stdout.on('data', (d) => String(d).includes(String(PORT)) && r()));
+const BASE = `http://localhost:${PORT}/`;
+
+const errors = [];
+const launch = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] };
+if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
+const browser = await chromium.launch(launch);
+const closeSoon = (p) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+const fail = async (msg) => { console.error('ÉCHEC :', msg); await closeSoon(browser.close()); server.kill(); process.exit(1); };
+
+const watch = (page) => {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+  // Les illustrations sont facultatives (repli en dégradé) ; tout autre fichier manquant est une erreur.
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/art/') && !r.url().includes('fonts.g')) errors.push(`${r.status()} ${r.url()}`); });
+};
+const ev = (page, fn, arg) => page.evaluate(fn, arg);
+const shot = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${name}.png` }); console.log('📸', name); };
+
+// ——— Bureau : écran titre ———
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const page = await ctx.newPage();
+watch(page);
+await page.goto(BASE);
+await page.waitForSelector('#titre');
+await page.evaluate(() => localStorage.clear());
+await page.waitForTimeout(1500);
+await shot(page, '01_titre');
+
+// ——— Parcours complet par le pilote automatique ———
+await page.goto(`${BASE}?bot=1&graine=${SEED}&vitesse=${SPEED}`);
+await page.waitForFunction(() => window.__kevzephyr?.state === 'jeu', null, { timeout: 60000 });
+await page.waitForTimeout(1500);
+await shot(page, '02_envol');
+
+const state = () => ev(page, () => {
+  const a = window.__kevzephyr, g = a.game;
+  return { t: g.time, st: a.state, awake: g.awake.filter(Boolean).length, rung: g.rung.size, ended: g.ended, region: g.region, phase: a.bot?.phase, botDone: a.bot?.done, mists: g.stats.mists };
+});
+const t0 = Date.now();
+const shots = new Set();
+let lastLog = 0;
+for (;;) {
+  const s = await state();
+  if (Date.now() - lastLog > 30000) { lastLog = Date.now(); console.log(`⏱ ${Math.round((Date.now() - t0) / 1000)} s réels · ${Math.round(s.t)} s de jeu · région ${s.region} · ${s.rung} carillons · ${s.phase}`); }
+  if (s.st === 'fin') break;
+  if (s.botDone && !s.ended) await fail('le pilote automatique a abandonné ' + JSON.stringify(s));
+  if (Date.now() - t0 > 25 * 60 * 1000) await fail('délai dépassé ' + JSON.stringify(s));
+  if (!shots.has(`r${s.region}`) && s.st === 'jeu') { shots.add(`r${s.region}`); await page.waitForTimeout(2500); await shot(page, `03_region_${s.region + 1}`); }
+  if (s.awake >= 2 && !shots.has('menus')) {
+    shots.add('menus');
+    for (const [tab, name] of [['carnet', '04_carnet'], ['carte', '05_carte'], ['reglages', '06_reglages']]) {
+      await ev(page, () => window.__kevzephyr.toggleMenu());
+      await page.waitForSelector('#menu');
+      await page.click(`#menu .tab[data-tab="${tab}"]`);
+      await shot(page, name);
+      await ev(page, () => window.__kevzephyr.resume());
+    }
+    if (await page.$('#menu')) await fail('le menu ne se referme pas');
+  }
+  await page.waitForTimeout(400);
+}
+const fin = await state();
+console.log('Fin :', JSON.stringify(fin));
+if (!fin.ended || fin.awake !== 5) await fail('histoire incomplète');
+await page.waitForSelector('#fin #continuer-vol');
+await page.waitForTimeout(9000);
+await shot(page, '07_fin');
+
+// ——— Reprise de sauvegarde ———
+await page.goto(BASE);
+await page.waitForSelector('#titre #continuer');
+await page.click('#continuer');
+await page.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
+const resumed = await ev(page, () => { const g = window.__kevzephyr.game; return { ended: g.ended, awake: g.awake.filter(Boolean).length, perched: g.glider.perched }; });
+if (!resumed.ended || resumed.awake !== 5 || !resumed.perched) await fail('reprise incorrecte ' + JSON.stringify(resumed));
+console.log('Reprise OK :', JSON.stringify(resumed));
+await shot(page, '08_reprise');
+await closeSoon(ctx.close());
+
+// ——— Mobile : nouvelle partie au doigt ———
+const mctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+const m = await mctx.newPage();
+watch(m);
+await m.goto(BASE);
+await m.waitForSelector('#titre #nouvelle');
+await m.waitForTimeout(1200);
+await shot(m, '09_mobile_titre');
+await m.tap('#nouvelle');
+await m.waitForSelector('#recit .btn');
+await m.waitForTimeout(6500);
+await shot(m, '10_mobile_prologue');
+await m.tap('#recit .btn');
+await m.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
+const touchOk = await m.evaluate(() => { const t = document.querySelector('.touch'); return !!t && getComputedStyle(t).display !== 'none'; });
+if (!touchOk) await fail('commandes tactiles absentes');
+await m.waitForTimeout(1500);
+await shot(m, '11_mobile_nid');
+await m.tap('.tbtn.takeoff');
+await m.waitForTimeout(2500);
+const flying = await m.evaluate(() => !window.__kevzephyr.game.glider.perched);
+if (!flying) await fail('le bouton Décoller ne fait pas décoller');
+await shot(m, '12_mobile_vol');
+await closeSoon(mctx.close());
+await closeSoon(browser.close());
+server.kill();
+
+const real = errors.filter((e) => !/GPU stall|willReadFrequently|fonts\.g|AudioContext/.test(e));
+if (real.length) { console.error('Erreurs :', real.slice(0, 10)); process.exit(1); }
+console.log('✅ Parcours navigateur complet réussi');
+process.exit(0);
