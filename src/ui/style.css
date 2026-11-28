@@ -31,10 +31,10 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 .art-bg { position: absolute; inset: 0; background-size: cover !important; background-position: center !important; transition: opacity 1s; }
 .art-bg.loaded { animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: scale(1.04) translateX(-1%); } to { transform: scale(1.1) translateX(1%); } }
-.title-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, rgba(255,240,220,.0) 0%, rgba(40,25,50,.35) 100%), linear-gradient(180deg, rgba(255,255,255,0) 50%, rgba(40,25,50,.45)); }
+.title-veil { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 32% at 50% 44%, rgba(40,25,50,.38) 0%, rgba(40,25,50,0) 100%), radial-gradient(ellipse at 50% 35%, rgba(255,240,220,.0) 0%, rgba(40,25,50,.35) 100%), linear-gradient(180deg, rgba(255,255,255,0) 50%, rgba(40,25,50,.45)); }
 .title-box { position: relative; text-align: center; padding: 24px; display: grid; justify-items: center; gap: 14px; animation: rise 1.4s ease-out both; }
 .title-box h1 { font-family: var(--serif); font-size: clamp(56px, 13vw, 132px); font-weight: 700; margin: 0; color: #fffaf1; letter-spacing: .03em; text-shadow: 0 6px 40px rgba(70,35,60,.45), 0 1px 0 rgba(0,0,0,.08); line-height: .9; }
-.tagline { font-family: var(--serif); font-style: italic; font-size: clamp(18px, 3.2vw, 26px); margin: 0 0 18px; color: #fff4e4; text-shadow: 0 2px 14px rgba(60,30,50,.5); }
+.tagline { font-family: var(--serif); font-style: italic; font-size: clamp(18px, 3.2vw, 26px); margin: 0 0 18px; color: #fff4e4; text-shadow: 0 1px 3px rgba(40,20,40,.7), 0 2px 14px rgba(60,30,50,.6); }
 .menu-col { display: grid; gap: 12px; width: min(320px, 80vw); }
 .menu-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .controls-hint { font-size: 13px; color: rgba(255,248,236,.9); text-shadow: 0 1px 8px rgba(0,0,0,.4); margin-top: 18px; }
