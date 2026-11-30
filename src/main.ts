@@ -1,5 +1,12 @@
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource/nunito/500.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
 import './ui/style.css';
 import { App } from './app/app';
+import { initNatif } from './native/natif';
 
 const app = new App(document.getElementById('scene') as HTMLCanvasElement);
 
@@ -13,3 +20,5 @@ const app = new App(document.getElementById('scene') as HTMLCanvasElement);
   resume: () => app.resume(),
   save: () => app.save(),
 };
+
+initNatif(app);

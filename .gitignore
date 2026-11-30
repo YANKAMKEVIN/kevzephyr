@@ -2,3 +2,8 @@ node_modules
 dist
 dist-single
 captures-e2e
+
+# Clés de signature Android : jamais dans le dépôt (secrets GitHub, voir mobile/creer-cle.sh)
+*.keystore
+*.jks
+apk/

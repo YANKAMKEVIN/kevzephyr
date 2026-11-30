@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'illustration de l'épilogue (public/art/fin.jpg), recadrée sur la volée de planeurs à rubans. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/fin.jpg",
+    "backgroundCrop": { "left": 740, "top": 40, "width": 560, "height": 560 },
+    "color": "#f0c6a8"
+  }
+}

@@ -29,6 +29,22 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 
 Pour se poser, il faut arriver doucement (moins de 61 km/h) et les ailes à plat. Sinon le planeur rebondit.
 
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevzephyr/releases/latest/download/kevzephyr.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés des illustrations du jeu (la volée de planeurs de l'épilogue).
+- Commandes tactiles : bâton flottant à gauche, boutons Élan et Décoller à droite.
+- Bouton retour :
+  - en plein vol, il ouvre la pause (jamais de sortie accidentelle en plein ciel) ;
+  - en pause, il reprend le vol ;
+  - le récit et l'épilogue ramènent au titre ;
+  - au titre, il quitte l'appli.
+- Quand l'appli passe derrière, le vol se met en pause, le son se coupe et la partie est sauvegardée.
+- Tout est embarqué, polices comprises : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : décollage, virage au bâton tactile, bouton retour, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Technique
 
 - **TypeScript strict**, **three.js** et **Vite**, en modules courts (ESLint limite chaque fichier à 600 lignes) :
