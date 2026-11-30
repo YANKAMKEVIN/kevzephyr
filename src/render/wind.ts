@@ -9,7 +9,7 @@ import {
 import { clamp } from '../core/math';
 import type { GliderState } from '../flight/glider';
 
-export const STREAKS = 64;
+export const STREAKS = 48;
 
 /** Intensité des filets (0 … 1) : un souffle léger en croisière, fort en piqué, en survitesse ou pendant l'élan. */
 export function windIntensity(airspeed: number, vy: number, boosting: boolean): number {
@@ -66,12 +66,15 @@ export class WindStreaks {
     st.p.y += o.up;
   }
 
-  /** active : en vol, caméra de poursuite. */
-  update(s: GliderState, camera: Camera, dt: number, t: number, active: boolean): void {
+  /**
+   * active : en vol, caméra de poursuite. lite : appareil à la peine (qualité économie ou résolution
+   * déjà abaissée) ; l'intensité continue d'être calculée mais les filets ne sont pas dessinés.
+   */
+  update(s: GliderState, camera: Camera, dt: number, t: number, active: boolean, lite = false): void {
     const cam = camera.position;
     const target = active ? windIntensity(s.airspeed, s.vy, s.boosting) : 0;
     this.level += (target - this.level) * Math.min(1, dt * (target > this.level ? 6 : 2.5));
-    this.mesh.visible = this.level > 0.01;
+    this.mesh.visible = this.level > 0.01 && !lite;
     if (!this.mesh.visible) return;
     // Les filets naissent devant la caméra et s'étirent le long de la trajectoire.
     camera.getWorldDirection(this.fwd);
@@ -87,6 +90,7 @@ export class WindStreaks {
       if (!isFinite(ahead) || ahead < -2 || ahead > 95 || this.tmp.lengthSq() > 110 * 110) {
         this.respawn(st, cam, !isFinite(ahead));
         this.col.fill(0, i * 16, i * 16 + 16);
+        this.pos.fill(0, i * 12, i * 12 + 12);
         continue;
       }
       // Côté du ruban tourné vers la caméra.
@@ -94,6 +98,8 @@ export class WindStreaks {
       const fadeIn = clamp((95 - ahead) / 25, 0, 1), fadeOut = clamp((ahead - 3) / 14, 0, 1);
       const twinkle = 0.65 + 0.35 * Math.sin(t * 3 + st.phase);
       const a = this.level * 0.5 * fadeIn * fadeOut * twinkle;
+      // Filet invisible (trop près ou trop loin) : surface nulle, rien à rasteriser.
+      if (a < 0.01) { this.pos.fill(st.p.x, i * 12, i * 12 + 12); this.col.fill(0, i * 16, i * 16 + 16); continue; }
       const tail = this.tmp.copy(st.p).addScaledVector(this.dir, len * (0.7 + 0.3 * Math.sin(st.phase)));
       const P = this.pos, C = this.col, o = i * 12, c = i * 16;
       P[o] = st.p.x - this.side.x; P[o + 1] = st.p.y - this.side.y; P[o + 2] = st.p.z - this.side.z;

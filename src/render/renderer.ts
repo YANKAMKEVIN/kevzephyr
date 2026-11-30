@@ -26,7 +26,7 @@ export class Renderer {
   private wind = new WindStreaks();
   private wasBoosting = false;
   /** État des effets de vitesse, lu par les parcours automatisés. */
-  get feel(): { wind: number; kick: number; fov: number } { return { wind: this.wind.intensity, kick: this.chase.kick, fov: this.chase.cam.fov }; }
+  get feel(): { wind: number; kick: number; fov: number; lite: boolean } { return { wind: this.wind.intensity, kick: this.chase.kick, fov: this.chase.cam.fov, lite: this.lite }; }
   private hemi = new HemisphereLight(0xffffff, 0x886677, 1.1);
   private sun = new DirectionalLight(0xffffff, 1.6);
   private amb = newAmbience();
@@ -76,6 +76,9 @@ export class Renderer {
     this.chase.cam.updateProjectionMatrix();
   }
 
+  /** Appareil à la peine : on renonce aux effets décoratifs les plus coûteux. */
+  get lite(): boolean { return this.quality === 'basse' || (this.quality === 'auto' && this.scale <= 0.65); }
+
   setQuality(q: Quality): void { this.quality = q; this.scale = 1; this.resize(); }
 
   /** Qualité adaptative : baisse la résolution si l'image ralentit, la remonte sinon. */
@@ -102,7 +105,7 @@ export class Renderer {
     this.wasBoosting = s.boosting;
     this.chase.update(s, dt, (x, z) => g.terrain.ground(x, z).h);
     const cam = this.chase.cam.position;
-    this.wind.update(s, this.chase.cam, dt, t, !s.perched && !this.chase.orbit);
+    this.wind.update(s, this.chase.cam, dt, t, !s.perched && !this.chase.orbit, this.lite);
     const a = ambienceAt(cam.x, cam.z, this.amb);
     // Fin de partie : l'aube revient sur tout l'archipel.
     if (g.ended) { a.sunHeight = Math.max(a.sunHeight, 0.15); a.horizon.lerp(new Color(0xf6c99a), 0.5); a.zenith.lerp(new Color(0x5d7fb8), 0.4); }
