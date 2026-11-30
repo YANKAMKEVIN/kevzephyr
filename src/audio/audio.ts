@@ -43,6 +43,12 @@ export class Audio {
     src.start();
   }
 
+  /** Coupe le son quand l'appli passe derrière (true), le rend au retour (false). */
+  suspend(on: boolean): void {
+    if (!this.ctx) return;
+    void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
   setVolumes(fx: number, music: number): void {
     this.volume = fx; this.musicVolume = music;
     if (!this.ctx) return;

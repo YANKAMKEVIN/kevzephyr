@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevzephyr",
+  "appName": "KEVZEPHYR",
+  "webDir": "dist",
+  "backgroundColor": "#f0c6a8",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#f0c6a8",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

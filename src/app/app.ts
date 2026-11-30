@@ -16,6 +16,7 @@ import { snapshot, store, load, clear, restore, type KV } from '../save/save';
 import { safeKV, loadOptions, saveOptions } from './storage';
 import { handleEvent } from './events';
 import { REGIONS } from '../world/regions';
+import type { ActionRetour, EtatRetour } from '../native/retour';
 
 export type AppState = 'titre' | 'recit' | 'jeu' | 'pause' | 'fin';
 
@@ -180,6 +181,26 @@ export class App {
     if (code === 'Escape' || code === 'KeyP') this.toggleMenu();
     else if (code === 'KeyM') { if (this.state === 'pause') this.resume(); else this.openMenu('carte'); }
     else if (code === 'KeyC') this.renderer.chase.orbit = !this.renderer.chase.orbit;
+  }
+
+  // ——— Appli Android ———
+
+  /** Ce que voit le joueur (bouton retour du téléphone). */
+  etatRetour(): EtatRetour { return { ecran: this.state }; }
+
+  /** Applique l'action du bouton retour (sauf « quitter »). */
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'pause') this.openMenu('carnet');
+    else if (a === 'reprendre') this.resume();
+    else { this.save(); this.showTitle(); }
+  }
+
+  /** L'appli passe derrière (true) ou revient (false) : vol en pause, son coupé, partie sauvegardée. */
+  veille(active: boolean): void {
+    this.audio.suspend(active);
+    if (!active) return;
+    this.save();
+    if (this.state === 'jeu' && !this.bot) this.openMenu('carnet');
   }
 
   // ——— Options et sauvegarde ———
