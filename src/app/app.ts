@@ -15,6 +15,7 @@ import { titleScreen, storyScreen, menuScreen, endScreen, clearScreens, regionCa
 import { snapshot, store, load, clear, restore, type KV } from '../save/save';
 import { safeKV, loadOptions, saveOptions } from './storage';
 import { handleEvent } from './events';
+import { buzz, HAPTICS, setHaptics } from '../core/haptics';
 import { REGIONS } from '../world/regions';
 import type { ActionRetour, EtatRetour } from '../native/retour';
 
@@ -39,6 +40,7 @@ export class App {
   readonly touch: TouchControls | null;
   private seen = new Set<number>();
   private sinceSave = 0;
+  private wasBoosting = false;
   private t = 0;
   private last = 0;
   private menu: HTMLElement | null = null;
@@ -208,6 +210,7 @@ export class App {
   private applyOptions(): void {
     const o = this.options;
     this.input.options = { invertPitch: o.invertPitch, sensitivity: o.sensitivity };
+    setHaptics(o.vibrations);
     this.audio.setVolumes(o.volume, o.music);
     if (this.renderer.quality !== o.quality) this.renderer.setQuality(o.quality as Quality);
   }
@@ -243,6 +246,8 @@ export class App {
     }
     const s = g.glider;
     const flying = this.state === 'jeu' && !s.perched;
+    if (flying && s.boosting && !this.wasBoosting && !this.bot) buzz(HAPTICS.boost);
+    this.wasBoosting = s.boosting;
     this.audio.update(dt, flying ? s.airspeed : 0, g.air.w - 0.9, flying, g.region);
     this.renderer.render(dt, this.t);
     if (this.state === 'jeu' || this.state === 'pause') {

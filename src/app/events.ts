@@ -6,6 +6,7 @@ import type { Hud } from '../ui/hud';
 import type { Renderer } from '../render/renderer';
 import { REGIONS } from '../world/regions';
 import { regionCard } from '../ui/screens';
+import { buzz, HAPTICS } from '../core/haptics';
 
 export interface Feedback { hud: Hud; audio: Audio; renderer: Renderer; seen: Set<number>; onEnd: () => void; save: () => void }
 
@@ -17,6 +18,7 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
     case 'bell': {
       const all = g.regionBells(e.region), n = all.filter((id) => g.rung.has(id)).length;
       audio.bell(n);
+      buzz(HAPTICS.bell);
       f.renderer.props.ring(e.id);
       hud.toast(n === all.length
         ? (e.region < REGIONS.length - 1 ? 'Tous les carillons chantent : le sanctuaire t\'attend' : 'Les cinq carillons chantent…')
@@ -29,28 +31,32 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
       if (e.total % 10 !== 0) hud.toast(`Plume ${e.total}/${g.world.plumes.length}`, 'info', 1800);
       break;
     case 'souffle':
+      buzz(HAPTICS.souffle);
       hud.toast(`Ton souffle grandit (${e.max.toFixed(2).replace('.', ',')})`, 'gold');
       break;
     case 'shrine':
       audio.shrine();
+      buzz(HAPTICS.shrine);
       hud.toast(`Le sanctuaire s'éveille : ${REGIONS[e.region + 1].name} s'ouvre`, 'big', 5000);
       f.save();
       break;
     case 'column':
       audio.shrine();
+      buzz(HAPTICS.shrine);
       hud.toast('La Colonne s\'élève : monte jusqu\'à l\'Œil', 'big', 5000);
       f.save();
       break;
     case 'eye':
       audio.shrine();
+      buzz(HAPTICS.shrine);
       f.save();
       setTimeout(f.onEnd, 2500);
       break;
     case 'region':
       if (!f.seen.has(e.region)) { f.seen.add(e.region); regionCard(e.region); }
       break;
-    case 'land': audio.land(); f.save(); break;
-    case 'bump': audio.bump(); break;
+    case 'land': audio.land(); buzz(HAPTICS.land); f.save(); break;
+    case 'bump': audio.bump(); buzz(HAPTICS.bump); break;
     case 'mist':
       hud.fade.classList.add('on');
       setTimeout(() => hud.fade.classList.remove('on'), 900);
@@ -62,6 +68,7 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
       break;
     case 'ring': audio.ring(); break;
     case 'course':
+      if (e.medal) buzz(HAPTICS.medal);
       hud.toast(`Couronnes : ${e.time.toFixed(1).replace('.', ',')} s${e.medal ? ` · ${MEDAL[e.medal]}` : ''}${e.best ? ' · record !' : ''}`, e.medal ? 'gold' : 'info', 4500);
       f.save();
       break;

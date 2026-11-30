@@ -11,6 +11,8 @@ export class ChaseCam {
   /** Orbite libre (écran titre, fin). */
   orbit = false;
   zoom = 1;
+  /** Coup d'élan : élargit brièvement le champ de vision (0 … 1, retombe seul). */
+  kick = 0;
 
   constructor(aspect: number) {
     this.cam = new PerspectiveCamera(62, aspect, 0.5, 12000);
@@ -33,21 +35,22 @@ export class ChaseCam {
       this.yaw += d * Math.min(1, dt * 2.2 * k);
     }
     const dist = (this.orbit ? 38 : 13 + clamp(s.airspeed - 13, 0, 15) * 0.25) * this.zoom;
-    const height = this.orbit ? 10 : 3.6;
+    const height = this.orbit ? 10 : 4.6; // assez haut pour voir la toile peinte de l'aile
     const tx = s.x - Math.cos(this.yaw) * dist, tz = s.z - Math.sin(this.yaw) * dist;
     let ty = s.y + height - clamp(s.vy, -6, 6) * 0.25;
     const gh = ground(tx, tz);
     if (isFinite(gh)) ty = Math.max(ty, gh + 3);
     const target = new Vector3(tx, ty, tz);
     if (snap) this.pos.copy(target); else this.pos.lerp(target, Math.min(1, dt * 4));
-    const lookT = new Vector3(s.x + Math.cos(s.heading) * 6, s.y + 1.2, s.z + Math.sin(s.heading) * 6);
+    const lookT = new Vector3(s.x + Math.cos(s.heading) * 6, s.y + 0.9, s.z + Math.sin(s.heading) * 6);
     if (snap) this.look.copy(lookT); else this.look.lerp(lookT, Math.min(1, dt * 6));
     this.cam.position.copy(this.pos);
     this.cam.up.set(0, 1, 0);
     this.cam.lookAt(this.look);
     if (!this.orbit) this.cam.rotateZ(-s.bank * 0.22);
-    const fov = 60 + clamp(s.airspeed - 13, 0, 15) * 0.9;
-    this.cam.fov = approach(this.cam.fov, fov, 2, dt);
+    this.kick = approach(this.kick, 0, 2.2, dt);
+    const fov = 60 + clamp(s.airspeed - 13, 0, 15) * 0.9 + this.kick * 9;
+    this.cam.fov = approach(this.cam.fov, fov, this.kick > 0.05 ? 8 : 2, dt);
     this.cam.updateProjectionMatrix();
   }
 }

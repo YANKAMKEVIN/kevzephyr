@@ -11,6 +11,7 @@ import { buildIslands } from './islands';
 import { ambienceAt, newAmbience } from './palette';
 import { Props } from './props';
 import { Sky } from './sky';
+import { WindStreaks } from './wind';
 
 export type Quality = 'auto' | 'haute' | 'moyenne' | 'basse';
 
@@ -22,6 +23,10 @@ export class Renderer {
   props!: Props;
   private sky = new Sky();
   private clouds = new CloudSea();
+  private wind = new WindStreaks();
+  private wasBoosting = false;
+  /** État des effets de vitesse, lu par les parcours automatisés. */
+  get feel(): { wind: number; kick: number; fov: number } { return { wind: this.wind.intensity, kick: this.chase.kick, fov: this.chase.cam.fov }; }
   private hemi = new HemisphereLight(0xffffff, 0x886677, 1.1);
   private sun = new DirectionalLight(0xffffff, 1.6);
   private amb = newAmbience();
@@ -37,7 +42,7 @@ export class Renderer {
     this.gl.setClearColor(0x88aacc);
     this.chase = new ChaseCam(innerWidth / innerHeight);
     this.scene.fog = this.fog;
-    this.scene.add(this.sky.mesh, this.clouds.mesh, this.hemi, this.sun, this.glider.group, ...this.glider.lines);
+    this.scene.add(this.sky.mesh, this.clouds.mesh, this.hemi, this.sun, this.glider.group, ...this.glider.lines, this.wind.mesh);
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -93,8 +98,11 @@ export class Renderer {
     this.adapt(dt);
     const s = g.glider;
     this.glider.update(s, t);
+    if (s.boosting && !this.wasBoosting && !s.perched) this.chase.kick = 1;
+    this.wasBoosting = s.boosting;
     this.chase.update(s, dt, (x, z) => g.terrain.ground(x, z).h);
     const cam = this.chase.cam.position;
+    this.wind.update(s, this.chase.cam, dt, t, !s.perched && !this.chase.orbit);
     const a = ambienceAt(cam.x, cam.z, this.amb);
     // Fin de partie : l'aube revient sur tout l'archipel.
     if (g.ended) { a.sunHeight = Math.max(a.sunHeight, 0.15); a.horizon.lerp(new Color(0xf6c99a), 0.5); a.zenith.lerp(new Color(0x5d7fb8), 0.4); }

@@ -14,6 +14,7 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
   - trouver **6 cairns** de belvédère ;
   - courir **6 parcours de couronnes** chronométrés, avec médailles d'or, d'argent et de bronze.
 - Pas de mort : si tu tombes dans la brume, tu reviens à ton dernier perchoir.
+- **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
 ### Commandes
