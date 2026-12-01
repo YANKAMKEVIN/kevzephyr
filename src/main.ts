@@ -16,6 +16,7 @@ const app = new App(document.getElementById('scene') as HTMLCanvasElement);
   get state() { return app.state; },
   get bot() { return app.bot; },
   get playSeconds() { return app.playSeconds; },
+  get feel() { return app.renderer.feel; },
   toggleMenu: () => app.toggleMenu(),
   resume: () => app.resume(),
   save: () => app.save(),

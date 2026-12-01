@@ -119,6 +119,8 @@ await m.tap('.tbtn.takeoff');
 await m.waitForTimeout(2500);
 const flying = await m.evaluate(() => !window.__kevzephyr.game.glider.perched);
 if (!flying) await fail('le bouton Décoller ne fait pas décoller');
+const feel = await m.evaluate(() => window.__kevzephyr.feel);
+if (!(feel.wind > 0.1)) await fail('pas de filets de vent en vol ' + JSON.stringify(feel));
 await shot(m, '12_mobile_vol');
 await closeSoon(mctx.close());
 await closeSoon(browser.close());

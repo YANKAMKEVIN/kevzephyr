@@ -11,13 +11,13 @@ describe('options', () => {
   it('valeurs par défaut sans données', () => expect(loadOptions(mem())).toEqual(DEFAULT_OPTIONS));
   it('aller-retour', () => {
     const kv = mem();
-    const o = { volume: 0.3, music: 0, quality: 'basse', invertPitch: true, sensitivity: 1.4 };
+    const o = { volume: 0.3, music: 0, quality: 'basse', invertPitch: true, sensitivity: 1.4, vibrations: false };
     saveOptions(kv, o);
     expect(loadOptions(kv)).toEqual(o);
   });
   it('ignore les valeurs corrompues ou hors bornes', () => {
     const kv = mem();
-    kv.setItem(OPTIONS_KEY, JSON.stringify({ volume: 7, music: 'fort', quality: 'ultra', invertPitch: 1, sensitivity: 0.1 }));
+    kv.setItem(OPTIONS_KEY, JSON.stringify({ volume: 7, music: 'fort', quality: 'ultra', invertPitch: 1, sensitivity: 0.1, vibrations: 'oui' }));
     expect(loadOptions(kv)).toEqual(DEFAULT_OPTIONS);
     kv.setItem(OPTIONS_KEY, '{pas du json');
     expect(loadOptions(kv)).toEqual(DEFAULT_OPTIONS);

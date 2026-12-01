@@ -65,7 +65,7 @@ export function regionCard(ri: number): void {
   setTimeout(() => el.remove(), 5200);
 }
 
-export interface Options { volume: number; music: number; quality: string; invertPitch: boolean; sensitivity: number }
+export interface Options { volume: number; music: number; quality: string; invertPitch: boolean; sensitivity: number; vibrations: boolean }
 
 export type MenuTab = 'carnet' | 'carte' | 'reglages';
 
@@ -140,11 +140,14 @@ function settings(o: Options, apply: (o: Options) => void): HTMLElement {
   sel.addEventListener('change', () => { o.quality = sel.value; apply(o); });
   const inv = h('input', { type: 'checkbox', checked: o.invertPitch });
   inv.addEventListener('change', () => { o.invertPitch = inv.checked; apply(o); });
+  const vib = h('input', { type: 'checkbox', checked: o.vibrations });
+  vib.addEventListener('change', () => { o.vibrations = vib.checked; apply(o); });
   return h('div', { class: 'settings' },
     row('Volume des effets', range(o.volume, 0, 1, 0.05, (n) => { o.volume = n; })),
     row('Volume de la musique', range(o.music, 0, 1, 0.05, (n) => { o.music = n; })),
     row('Sensibilité des commandes', range(o.sensitivity, 0.5, 1.5, 0.05, (n) => { o.sensitivity = n; })),
     row('Inverser piqué / cabré', inv),
+    row('Vibrations', vib),
     row('Qualité graphique', sel),
     h('p', { class: 'muted' }, 'Clavier : flèches ou ZQSD pour incliner et piquer, Espace pour l\'élan, E pour décoller, M pour la carte, Échap pour la pause. Manette compatible.'));
 }

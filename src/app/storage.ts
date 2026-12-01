@@ -17,7 +17,7 @@ export function safeKV(): KV {
 }
 
 export const OPTIONS_KEY = 'kevzephyr.options';
-export const DEFAULT_OPTIONS: Options = { volume: 0.8, music: 0.6, quality: 'auto', invertPitch: false, sensitivity: 1 };
+export const DEFAULT_OPTIONS: Options = { volume: 0.8, music: 0.6, quality: 'auto', invertPitch: false, sensitivity: 1, vibrations: true };
 
 export function loadOptions(kv: KV): Options {
   try {
@@ -27,6 +27,7 @@ export function loadOptions(kv: KV): Options {
     if (typeof raw.music === 'number' && raw.music >= 0 && raw.music <= 1) o.music = raw.music;
     if (typeof raw.quality === 'string' && ['auto', 'haute', 'moyenne', 'basse'].includes(raw.quality)) o.quality = raw.quality;
     if (typeof raw.invertPitch === 'boolean') o.invertPitch = raw.invertPitch;
+    if (typeof raw.vibrations === 'boolean') o.vibrations = raw.vibrations;
     if (typeof raw.sensitivity === 'number' && raw.sensitivity >= 0.5 && raw.sensitivity <= 1.5) o.sensitivity = raw.sensitivity;
     return o;
   } catch { return { ...DEFAULT_OPTIONS }; }
