@@ -72,15 +72,20 @@ export function drawMap(c: HTMLCanvasElement, g: Game): void {
   for (const s of g.world.shrines) {
     if (!g.unlocked[s.region]) continue;
     const [a, b] = P(s.x, s.z);
-    x.fillStyle = g.awake[s.region] ? hex(REGIONS[s.region].palette.accent) : '#8a8090';
-    x.beginPath(); x.moveTo(a, b - 7); x.lineTo(a + 6, b + 5); x.lineTo(a - 6, b + 5); x.closePath(); x.fill();
+    // Éveillé : triangle plein ; endormi : triangle creux (la forme dit l'état, pas seulement la couleur).
+    x.beginPath(); x.moveTo(a, b - 7); x.lineTo(a + 6, b + 5); x.lineTo(a - 6, b + 5); x.closePath();
+    if (g.awake[s.region]) { x.fillStyle = hex(REGIONS[s.region].palette.accent); x.fill(); }
+    x.strokeStyle = '#4a3f55'; x.lineWidth = 1.5; x.stroke();
   }
   for (const bl of g.world.bells) {
     if (!g.unlocked[bl.region]) continue;
     const [a, b] = P(bl.x, bl.z);
-    x.beginPath(); x.arc(a, b, 4.5, 0, Math.PI * 2);
-    x.fillStyle = g.rung.has(bl.id) ? '#e8b04a' : '#fff';
+    const done = g.rung.has(bl.id);
+    x.beginPath(); x.arc(a, b, done ? 5.5 : 4.5, 0, Math.PI * 2);
+    x.fillStyle = done ? '#e8b04a' : '#fff';
     x.strokeStyle = '#6a4a2a'; x.lineWidth = 1.5; x.fill(); x.stroke();
+    // Carillon sonné : coche en plus de l'or.
+    if (done) { x.beginPath(); x.moveTo(a - 2.6, b); x.lineTo(a - 0.6, b + 2.2); x.lineTo(a + 2.8, b - 2.2); x.strokeStyle = '#4a2f14'; x.lineWidth = 1.6; x.stroke(); }
   }
   if (g.column) {
     const [a, b] = P(EYE.x, EYE.z);

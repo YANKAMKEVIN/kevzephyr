@@ -23,7 +23,7 @@ export type GameEvent =
   | { type: 'vista'; region: number }
   | { type: 'ring'; index: number; total: number }
   | { type: 'course'; region: number; time: number; medal: Medal | null; best: boolean }
-  | { type: 'courseFail'; region: number }
+  | { type: 'courseFail'; region: number; reason: 'pose' | 'temps' }
   | { type: 'souffle'; max: number };
 
 export type Medal = 'or' | 'argent' | 'bronze';
@@ -51,6 +51,8 @@ export class Game {
   plumes = new Set<number>();
   vistas = new Set<number>();
   courseBest: Record<number, number> = {};
+  /** Premier vol guidé fait (main fantôme rangée pour de bon). */
+  guided = false;
   course: CourseRun | null = null;
   region = 0;
   /** Carillon actuellement visé par la boussole. */
@@ -155,7 +157,7 @@ export class Game {
     this.emit({ type: 'land' });
     const is = this.world.islands[islandId];
     if (is.cairn && !this.vistas.has(is.region)) { this.vistas.add(is.region); this.emit({ type: 'vista', region: is.region }); }
-    if (this.course) { this.course = null; this.emit({ type: 'courseFail', region: is.region }); }
+    if (this.course) { const region = this.course.def.region; this.course = null; this.emit({ type: 'courseFail', region, reason: 'pose' }); }
   }
 
   private fallInMist(): void {
@@ -225,7 +227,7 @@ export class Game {
     }
     const res = this.course.update(g.x, g.y, g.z, this.time);
     if (res === 'ring') this.emit({ type: 'ring', index: this.course.next, total: this.course.def.rings.length });
-    else if (res === 'fail') { this.emit({ type: 'courseFail', region: this.course.def.region }); this.course = null; }
+    else if (res === 'fail') { this.emit({ type: 'courseFail', region: this.course.def.region, reason: 'temps' }); this.course = null; }
     else if (res === 'done') {
       const c = this.course.def, t = this.course.elapsed(this.time);
       const prev = this.courseBest[c.region];

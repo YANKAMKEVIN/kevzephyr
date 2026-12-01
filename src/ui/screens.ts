@@ -1,6 +1,8 @@
 /** Écrans : titre, prologue, carte de région, menu (carnet, carte, réglages), fin. */
 import type { Game } from '../game/game';
 import { VISTAS, EPILOGUE, PROLOGUE } from '../game/lore';
+import { medalFor, SOUFFLE_CAP } from '../game/game';
+import { endLine, endNext, endTitle, type EndRecap } from '../game/praise';
 import { REGIONS } from '../world/regions';
 import { h, fmtDist, fmtTime, ui, ICON } from './dom';
 import { drawMap } from './map';
@@ -21,35 +23,42 @@ export function artBg(name: string, ri: number): HTMLElement {
 
 export function clearScreens(): void { ui().querySelectorAll('.screen').forEach((e) => e.remove()); }
 
+/**
+ * Écran titre : un seul gros bouton d'action sous le pouce (« Jouer », ou « Reprendre le vol »
+ * quand une partie existe). Le reste passe en boutons discrets. « Nouvelle partie » efface la
+ * partie en cours : elle demande un second toucher pour confirmer.
+ */
 export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () => void, onFree: () => void): HTMLElement {
+  const fresh = h('button', { class: `btn ${hasSave ? 'discreet' : 'primary cta'}`, id: 'nouvelle', onclick: () => {
+    if (!hasSave || fresh.classList.contains('confirm')) { onNew(); return; }
+    fresh.classList.add('confirm');
+    fresh.textContent = 'Effacer et recommencer ?';
+    setTimeout(() => { fresh.classList.remove('confirm'); fresh.textContent = 'Nouvelle partie'; }, 4000);
+  } }, hasSave ? 'Nouvelle partie' : 'Jouer');
   const el = h('div', { class: 'screen title', id: 'titre' },
     artBg('titre', 0),
     h('div', { class: 'title-veil' }),
     h('div', { class: 'title-box' },
       h('h1', {}, 'Kevzéphyr'),
-      h('p', { class: 'tagline' }, 'Un planeur, le vent, et un archipel à réveiller.'),
-      h('div', { class: 'menu-col' },
-        hasSave ? h('button', { class: 'btn primary', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : null,
-        h('button', { class: `btn ${hasSave ? '' : 'primary'}`, id: 'nouvelle', onclick: onNew }, hasSave ? 'Nouvelle partie' : 'Prendre le vent'),
-        hasSave ? h('button', { class: 'btn ghost', id: 'libre', onclick: onFree }, 'Vol libre (sans objectif)') : null,
-      ),
-      h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause'),
-    ));
+      h('p', { class: 'tagline' }, 'Un planeur, le vent, et un archipel à réveiller.')),
+    h('div', { class: 'title-actions' },
+      hasSave ? h('button', { class: 'btn primary cta', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : fresh,
+      hasSave ? h('div', { class: 'title-more' }, fresh, h('button', { class: 'btn discreet', id: 'libre', onclick: onFree }, 'Vol libre')) : null,
+      h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause')));
   ui().append(el);
   return el;
 }
 
+/** Récit court : le bouton est là tout de suite (on peut partir sans tout lire), les lignes suivent. */
 export function storyScreen(lines: readonly string[], img: string, ri: number, button: string, onDone: () => void, id = 'recit'): HTMLElement {
   const box = h('div', { class: 'story-box' });
   lines.forEach((l, i) => {
     const p = h('p', {}, l);
-    p.style.animationDelay = `${0.4 + i * 1.1}s`;
+    p.style.setProperty('--i', String(i + 1));
     box.append(p);
   });
-  const btn = h('button', { class: 'btn primary', onclick: () => { el.remove(); onDone(); } }, button);
-  btn.style.animationDelay = `${0.6 + lines.length * 1.1}s`;
-  box.append(btn);
-  const el = h('div', { class: 'screen story', id }, artBg(img, ri), h('div', { class: 'story-veil' }), box);
+  const btn = h('button', { class: 'btn primary cta', onclick: () => { el.remove(); onDone(); } }, button);
+  const el = h('div', { class: 'screen story', id }, artBg(img, ri), h('div', { class: 'story-veil' }), box, h('div', { class: 'title-actions' }, btn));
   ui().append(el);
   return el;
 }
@@ -126,7 +135,7 @@ function carnet(g: Game, playSeconds: number): HTMLElement {
 
 function mapView(_g: Game): HTMLElement {
   return h('div', { class: 'map-wrap' }, h('canvas', { class: 'map' }),
-    h('p', { class: 'legend' }, '● carillon  ▲ sanctuaire  ○ thermique  · plume  ➤ toi'));
+    h('p', { class: 'legend' }, '○ carillon à sonner  ✓ sonné  ▲ sanctuaire éveillé  △ endormi  ◌ thermique  · plume  ➤ toi'));
 }
 
 function settings(o: Options, apply: (o: Options) => void): HTMLElement {
@@ -152,21 +161,34 @@ function settings(o: Options, apply: (o: Options) => void): HTMLElement {
     h('p', { class: 'muted' }, 'Clavier : flèches ou ZQSD pour incliner et piquer, Espace pour l\'élan, E pour décoller, M pour la carte, Échap pour la pause. Manette compatible.'));
 }
 
+/** Fin de l'histoire : titre qui change, récit, performance, chiffres, puis la prochaine récompense en dernier. */
 export function endScreen(g: Game, playSeconds: number, onFree: () => void, onTitle: () => void): HTMLElement {
-  const box = h('div', { class: 'story-box end' });
-  EPILOGUE.forEach((l, i) => { const p = h('p', {}, l); p.style.animationDelay = `${0.5 + i * 1.3}s`; box.append(p); });
-  const stats = h('div', { class: 'summary end-stats' },
-    h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol')),
-    h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
-    h('div', {}, h('b', {}, `${Math.round(g.stats.maxAlt)} m`), h('small', {}, 'plus haut')),
-    h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes')));
-  stats.style.animationDelay = `${0.8 + EPILOGUE.length * 1.3}s`;
-  const btns = h('div', { class: 'menu-row' },
-    h('button', { class: 'btn primary', id: 'continuer-vol', onclick: () => { el.remove(); onFree(); } }, 'Continuer à voler'),
-    h('button', { class: 'btn ghost', onclick: () => { el.remove(); onTitle(); } }, 'Écran titre'));
-  btns.style.animationDelay = `${1.2 + EPILOGUE.length * 1.3}s`;
-  box.append(stats, btns);
-  const el = h('div', { class: 'screen story', id: 'fin' }, artBg('fin', 0), h('div', { class: 'story-veil' }), box);
+  const recap: EndRecap = {
+    seed: g.seed, playSeconds,
+    plumes: g.plumes.size, plumesTotal: g.world.plumes.length,
+    cairns: g.vistas.size, cairnsTotal: REGIONS.length,
+    sanctuaires: g.awake.filter(Boolean).length,
+    medals: g.world.courses.map((c) => (g.courseBest[c.region] === undefined ? null : medalFor(c, g.courseBest[c.region]))),
+    souffleMax: g.glider.souffleMax, souffleCap: SOUFFLE_CAP,
+  };
+  const queue: HTMLElement[] = [
+    h('h2', { class: 'end-title' }, endTitle(recap)),
+    ...EPILOGUE.map((l) => h('p', {}, l)),
+    h('p', { class: 'end-perf' }, endLine(recap)),
+    h('div', { class: 'summary end-stats' },
+      h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol')),
+      h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
+      h('div', {}, h('b', {}, `${Math.round(g.stats.maxAlt)} m`), h('small', {}, 'plus haut')),
+      h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes'))),
+    h('p', { class: 'end-next' }, endNext(recap, g.world.courses.map((c) => REGIONS[c.region].name))),
+  ];
+  queue.forEach((e, i) => e.style.setProperty('--i', String(i)));
+  const btns = h('div', { class: 'end-actions' },
+    h('button', { class: 'btn primary cta', id: 'continuer-vol', onclick: () => { el.remove(); onFree(); } }, 'Continuer à voler'),
+    h('button', { class: 'btn discreet', onclick: () => { el.remove(); onTitle(); } }, 'Écran titre'));
+  btns.style.setProperty('--i', String(queue.length));
+  const el = h('div', { class: 'screen story', id: 'fin' }, artBg('fin', 0), h('div', { class: 'story-veil' }),
+    h('div', { class: 'story-box end' }, ...queue, btns));
   ui().append(el);
   return el;
 }

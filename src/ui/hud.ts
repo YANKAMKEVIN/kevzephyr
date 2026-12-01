@@ -17,7 +17,7 @@ export class Hud {
   private souffle = h('div', { class: 'souffle' }, h('i'));
   private marker = h('div', { class: 'marker' }, h('div', { class: 'marker-ic' }), h('div', { class: 'marker-txt' }));
   private toasts = h('div', { class: 'toasts' });
-  private hint = h('div', { class: 'hud-hint' });
+  readonly hint = h('div', { class: 'hud-hint' });
   private timer = h('div', { class: 'hud-timer' });
   readonly fade = h('div', { class: 'fade' });
   private lastKind = '';
@@ -35,21 +35,34 @@ export class Hud {
     parent.append(this.root);
   }
 
-  toast(text: string, kind: 'info' | 'gold' | 'big' = 'info', ms = 3200): void {
-    const t = h('div', { class: `toast ${kind}` }, text);
+  /** Message éphémère ; avec `title`, le titre en gros puis le texte en dessous. */
+  toast(text: string, kind: 'info' | 'gold' | 'big' = 'info', ms = 3200, title?: string): void {
+    const t = title ? h('div', { class: `toast ${kind}` }, h('b', {}, title), h('small', {}, text)) : h('div', { class: `toast ${kind}` }, text);
     this.toasts.append(t);
     setTimeout(() => t.classList.add('out'), ms);
     setTimeout(() => t.remove(), ms + 700);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
   }
 
+  /** Compteur : réécrit seulement quand il change, avec un petit rebond. */
+  private chip(el: HTMLElement, icon: string, value: string): void {
+    const span = el.querySelector('span');
+    if (span?.textContent === value) return;
+    const first = !span;
+    el.innerHTML = `${icon}<span>${value}</span>`;
+    if (first) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+
   update(g: Game, project: Project, touch: boolean): void {
     const s = g.glider, f = g.frontier;
     const reg = REGIONS[g.region];
-    this.region.textContent = reg.name;
+    if (this.region.textContent !== reg.name) this.region.textContent = reg.name;
     const rb = g.regionBells(f), done = rb.filter((id) => g.rung.has(id)).length;
-    this.bells.innerHTML = `${ICON.bell}<span>${done}/${rb.length}</span>`;
-    this.plumes.innerHTML = `${ICON.feather}<span>${g.plumes.size}/${g.world.plumes.length}</span>`;
+    this.chip(this.bells, ICON.bell, `${done}/${rb.length}`);
+    this.chip(this.plumes, ICON.feather, `${g.plumes.size}/${g.world.plumes.length}`);
     this.alt.textContent = String(Math.max(0, Math.round(s.y)));
     const vz = s.perched ? 0 : Math.max(-6, Math.min(6, g.air.w - 0.9));
     const bar = this.vario.firstElementChild as HTMLElement;

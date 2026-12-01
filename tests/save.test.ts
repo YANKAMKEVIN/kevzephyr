@@ -61,6 +61,23 @@ describe('sauvegarde versionnée', () => {
     expect(migrated.rung.length).toBe(3);
   });
 
+  it('migre une sauvegarde v2 : une partie existante sait déjà voler (pas de main fantôme)', () => {
+    const d = snapshot(progressed(), 10) as unknown as Record<string, unknown>;
+    delete d.guided;
+    const json = JSON.stringify(d);
+    const migrated = decode(JSON.stringify({ v: 2, sum: checksum(json), data: json }));
+    expect(SAVE_VERSION).toBe(3);
+    expect(migrated.guided).toBe(true);
+    expect(migrated.vistas).toEqual([0]);
+  });
+
+  it('le premier vol guidé fait est retenu par la sauvegarde', () => {
+    const g = new Game(5);
+    expect(restore(decode(encode(snapshot(g, 1)))).guided).toBe(false);
+    g.guided = true;
+    expect(restore(decode(encode(snapshot(g, 1)))).guided).toBe(true);
+  });
+
   it('nettoie les valeurs incohérentes', () => {
     const d = snapshot(new Game(), 1) as unknown as Record<string, unknown>;
     d.rung = [0, 0, 999, -1, 'x'];
