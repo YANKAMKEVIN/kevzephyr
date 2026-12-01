@@ -67,12 +67,13 @@ export function endTitle(r: EndRecap): string {
 /** Une phrase qui nomme ce que le joueur a accompli. */
 export function endLine(r: EndRecap): string {
   const gold = r.medals.filter((m) => m === 'or').length;
-  const extra = [
-    `${pl(r.plumes, 'plume', 'plumes')} sur ${r.plumesTotal}`,
-    `${pl(r.cairns, 'cairn', 'cairns')} sur ${r.cairnsTotal}`,
-  ];
+  // Seulement ce qui a été fait : « 0 plume » ne nomme aucune performance.
+  const extra: string[] = [];
+  if (r.plumes) extra.push(`${pl(r.plumes, 'plume', 'plumes')} sur ${r.plumesTotal}`);
+  if (r.cairns) extra.push(`${pl(r.cairns, 'cairn', 'cairns')} sur ${r.cairnsTotal}`);
   if (gold) extra.push(pl(gold, "médaille d'or", "médailles d'or"));
-  return `${pl(r.sanctuaires, 'sanctuaire réveillé', 'sanctuaires réveillés')} en ${duree(r.playSeconds)} de vol, avec ${extra.join(', ')}.`;
+  const head = `${pl(r.sanctuaires, 'sanctuaire réveillé', 'sanctuaires réveillés')} en ${duree(r.playSeconds)} de vol`;
+  return extra.length ? `${head}, avec ${extra.join(', ')}.` : `${head}.`;
 }
 
 /** Ce qui attend encore le joueur : montré en dernier. */

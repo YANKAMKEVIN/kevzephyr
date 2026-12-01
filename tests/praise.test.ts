@@ -29,6 +29,8 @@ describe('victoire : la phrase nomme la performance', () => {
   it('fin : sanctuaires, durée de vol, plumes, cairns et médailles d\'or', () => {
     expect(endLine(recap())).toBe("5 sanctuaires réveillés en 1 h 05 de vol, avec 38 plumes sur 60, 4 cairns sur 6, 1 médaille d'or.");
     expect(endLine(recap({ medals: [], playSeconds: 1500 }))).toBe('5 sanctuaires réveillés en 25 min de vol, avec 38 plumes sur 60, 4 cairns sur 6.');
+    expect(endLine(recap({ medals: [], plumes: 1, cairns: 0 }))).toBe('5 sanctuaires réveillés en 1 h 05 de vol, avec 1 plume sur 60.');
+    expect(endLine(recap({ medals: [null], plumes: 0, cairns: 0, playSeconds: 1300 }))).toBe('5 sanctuaires réveillés en 22 min de vol.');
   });
 
   it('couronnes : temps, médaille et marche suivante', () => {
