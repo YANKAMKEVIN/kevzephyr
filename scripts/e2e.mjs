@@ -72,6 +72,7 @@ for (;;) {
       await ev(page, () => window.__kevzephyr.toggleMenu());
       await page.waitForSelector('#menu');
       await page.click(`#menu .tab[data-tab="${tab}"]`);
+      if (tab === 'carnet' && !(await page.$eval('#carnet-prologue', (e) => e.textContent).catch(() => '')).includes('Autrefois')) await fail('prologue absent du carnet');
       await shot(page, name);
       await ev(page, () => window.__kevzephyr.resume());
     }
@@ -105,12 +106,18 @@ await m.goto(BASE);
 await m.waitForSelector('#titre #nouvelle');
 await m.waitForTimeout(1200);
 await shot(m, '09_mobile_titre');
+// Jeu direct : un seul toucher, le prologue défile ensuite en bandeau pendant le vol.
 await m.tap('#nouvelle');
-await m.waitForSelector('#recit .btn');
-await m.waitForTimeout(6500);
-await shot(m, '10_mobile_prologue');
-await m.tap('#recit .btn');
 await m.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
+if (await m.evaluate(() => !!document.querySelector('#recit'))) await fail('écran de récit encore affiché avant le vol');
+await m.waitForSelector('#recit-bandeau:not(.cache)', { timeout: 15000 });
+const bandeau = await m.evaluate(() => {
+  const b = document.getElementById('recit-bandeau');
+  const r = b.getBoundingClientRect();
+  return { txt: b.textContent, pe: getComputedStyle(b).pointerEvents, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight };
+});
+if (!bandeau.txt.startsWith('Autrefois') || bandeau.pe !== 'none' || !bandeau.inside) await fail('bandeau du prologue incorrect ' + JSON.stringify(bandeau));
+await shot(m, '10_mobile_prologue');
 const touchOk = await m.evaluate(() => { const t = document.querySelector('.touch'); return !!t && getComputedStyle(t).display !== 'none'; });
 if (!touchOk) await fail('commandes tactiles absentes');
 await m.waitForTimeout(1500);

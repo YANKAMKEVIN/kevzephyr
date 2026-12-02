@@ -39,7 +39,7 @@ L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/ke
 - Bouton retour :
   - en plein vol, il ouvre la pause (jamais de sortie accidentelle en plein ciel) ;
   - en pause, il reprend le vol ;
-  - le récit et l'épilogue ramènent au titre ;
+  - l'épilogue ramène au titre ;
   - au titre, il quitte l'appli.
 - Quand l'appli passe derrière, le vol se met en pause, le son se coupe et la partie est sauvegardée.
 - Tout est embarqué, polices comprises : l'appli marche hors ligne.

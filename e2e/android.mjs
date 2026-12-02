@@ -49,16 +49,11 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
   await shot('1-titre');
 
-  // Récit au doigt : le retour ramène au titre ; puis on prend le vent.
+  // Jeu direct : « Prendre le vent » lance le vol d'un seul toucher ; le prologue défile en bandeau.
   await tapOn(page, '#nouvelle');
-  await until(page, 'récit au toucher', () => window.__kevzephyr.state === 'recit');
-  await retourVers(page, 'titre', 'retour sur le récit : titre');
-  await tapOn(page, '#nouvelle');
-  await until(page, 'récit', () => !!document.querySelector('#recit .btn.primary'));
-  await sleep(6500); // les lignes du récit apparaissent une à une, puis le bouton
-  await shot('2-recit');
-  await tapOn(page, '#recit .btn.primary');
   if (!(await until(page, 'le vol commence', () => window.__kevzephyr.state === 'jeu', 15000))) throw new Error("le vol n'a pas commencé");
+  if (await until(page, 'prologue en bandeau', () => !!document.querySelector('#recit-bandeau:not(.cache)'), 20000)) check(true, 'prologue en bandeau pendant le vol');
+  await shot('2-recit');
 
   // Décollage au doigt (bouton « Décoller »), puis le bâton tactile incline le planeur.
   let envol = false;

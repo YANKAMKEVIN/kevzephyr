@@ -1,4 +1,4 @@
-/** Écrans : titre, prologue, carte de région, menu (carnet, carte, réglages), fin. */
+/** Écrans : titre, carte de région, menu (carnet avec le prologue, carte, réglages), fin. */
 import type { Game } from '../game/game';
 import { VISTAS, EPILOGUE, PROLOGUE } from '../game/lore';
 import { REGIONS } from '../world/regions';
@@ -35,21 +35,6 @@ export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () 
       ),
       h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause'),
     ));
-  ui().append(el);
-  return el;
-}
-
-export function storyScreen(lines: readonly string[], img: string, ri: number, button: string, onDone: () => void, id = 'recit'): HTMLElement {
-  const box = h('div', { class: 'story-box' });
-  lines.forEach((l, i) => {
-    const p = h('p', {}, l);
-    p.style.animationDelay = `${0.4 + i * 1.1}s`;
-    box.append(p);
-  });
-  const btn = h('button', { class: 'btn primary', onclick: () => { el.remove(); onDone(); } }, button);
-  btn.style.animationDelay = `${0.6 + lines.length * 1.1}s`;
-  box.append(btn);
-  const el = h('div', { class: 'screen story', id }, artBg(img, ri), h('div', { class: 'story-veil' }), box);
   ui().append(el);
   return el;
 }
@@ -121,6 +106,8 @@ function carnet(g: Game, playSeconds: number): HTMLElement {
       h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes')),
       h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
       h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol'))),
+    // Le prologue défile en bandeau au premier vol ; le carnet le garde pour le relire.
+    h('div', { class: 'prologue', id: 'carnet-prologue' }, h('h3', {}, 'Prologue'), ...PROLOGUE.map((l) => h('p', {}, l))),
     list);
 }
 
