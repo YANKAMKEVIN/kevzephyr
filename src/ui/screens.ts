@@ -6,6 +6,7 @@ import { endLine, endNext, endTitle, type EndRecap } from '../game/praise';
 import { REGIONS } from '../world/regions';
 import { h, fmtDist, fmtTime, ui, ICON } from './dom';
 import { drawMap } from './map';
+import { cerfVolant, ruban, VERBE } from './ruban';
 
 const art = (name: string): string => `${import.meta.env.BASE_URL}art/${name}.jpg`;
 const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
@@ -24,9 +25,11 @@ export function artBg(name: string, ri: number): HTMLElement {
 export function clearScreens(): void { ui().querySelectorAll('.screen').forEach((e) => e.remove()); }
 
 /**
- * Écran titre : un seul gros bouton d'action sous le pouce (« Jouer », ou « Reprendre le vol »
- * quand une partie existe). Le reste passe en boutons discrets. « Nouvelle partie » efface la
- * partie en cours : elle demande un second toucher pour confirmer.
+ * Écran titre : un cerf-volant en losange (l'illustration du titre peinte dans sa voile) sur une
+ * feuille d'aquarelle, le nom écrit sur un lavis en travers de l'armature, puis un seul ruban
+ * d'action sous le pouce (« Prendre le vent », ou « Reprendre le vol » quand une partie existe).
+ * Le reste passe en rubans de papier discrets. « Nouvelle partie » efface la partie en cours :
+ * elle demande un second toucher pour confirmer.
  */
 export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () => void, onFree: () => void): HTMLElement {
   const fresh = h('button', { class: `btn ${hasSave ? 'discreet' : 'primary cta'}`, id: 'nouvelle', onclick: () => {
@@ -34,26 +37,27 @@ export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () 
     fresh.classList.add('confirm');
     fresh.textContent = 'Effacer et recommencer ?';
     setTimeout(() => { fresh.classList.remove('confirm'); fresh.textContent = 'Nouvelle partie'; }, 4000);
-  } }, hasSave ? 'Nouvelle partie' : 'Prendre le vent');
-  const el = h('div', { class: 'screen title', id: 'titre' },
-    artBg('titre', 0),
-    h('div', { class: 'title-veil' }),
-    h('div', { class: 'title-box' },
-      h('h1', {}, 'Kevzéphyr'),
-      h('p', { class: 'tagline' }, 'Un planeur, le vent, et un archipel à réveiller.')),
+  } }, hasSave ? 'Nouvelle partie' : VERBE);
+  const action = hasSave ? h('button', { class: 'btn primary cta', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : fresh;
+  const el = h('div', { class: 'screen title papier', id: 'titre' },
+    h('div', { class: 'lavis-fond', 'aria-hidden': 'true' }),
+    cerfVolant(artBg('titre', 0),
+      h('div', { class: 'title-box' },
+        h('h1', {}, 'Kevzéphyr'),
+        h('p', { class: 'tagline' }, 'Un planeur, le vent, et un archipel à réveiller.')), 'title-kite'),
     h('div', { class: 'title-actions' },
-      hasSave ? h('button', { class: 'btn primary cta', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : fresh,
+      ruban(action),
       hasSave ? h('div', { class: 'title-more' }, fresh, h('button', { class: 'btn discreet', id: 'libre', onclick: onFree }, 'Vol libre')) : null,
       h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause')));
   ui().append(el);
   return el;
 }
 
-/** Bandeau de région : illustration et nom, au premier passage. */
+/** Bandeau de région au premier passage : un lavis, l'illustration en petit cerf-volant, le nom. */
 export function regionCard(ri: number): void {
   const r = REGIONS[ri];
-  const el = h('div', { class: 'region-card' },
-    artBg(r.id, ri),
+  const el = h('div', { class: 'region-card lavis' },
+    h('div', { class: 'rc-voile', 'aria-hidden': 'true' }, artBg(r.id, ri)),
     h('div', { class: 'region-card-txt' }, h('small', {}, `Région ${ri + 1} sur ${REGIONS.length}`), h('h2', {}, r.name), h('p', {}, r.subtitle)));
   ui().append(el);
   setTimeout(() => el.classList.add('out'), 4200);
@@ -77,12 +81,12 @@ export function menuScreen(g: Game, playSeconds: number, opts: Options, tab: Men
     if (k === 'carte') requestAnimationFrame(() => drawMap(body.querySelector('canvas')!, g));
   };
   const el = h('div', { class: 'screen menu', id: 'menu' },
-    h('div', { class: 'panel' },
+    h('div', { class: 'panel feuille' },
       h('div', { class: 'panel-head' }, h('h2', {}, 'Pause'), nav),
       body,
       h('div', { class: 'panel-foot' },
         h('button', { class: 'btn primary', id: 'reprendre', onclick: cb.resume }, 'Reprendre'),
-        h('button', { class: 'btn ghost', onclick: cb.quit }, "Retour à l'écran titre"))));
+        h('button', { class: 'btn discreet', onclick: cb.quit }, "Retour à l'écran titre"))));
   ui().append(el);
   show(tab);
   return el;
@@ -149,7 +153,8 @@ function settings(o: Options, apply: (o: Options) => void): HTMLElement {
     h('p', { class: 'muted' }, 'Clavier : flèches ou ZQSD pour incliner et piquer, Espace pour l\'élan, E pour décoller, M pour la carte, Échap pour la pause. Manette compatible.'));
 }
 
-/** Fin de l'histoire : titre qui change, récit, performance, chiffres, puis la prochaine récompense en dernier. */
+/** Fin de l'histoire, sur la feuille d'aquarelle : le cerf-volant de l'épilogue, titre qui change, récit,
+ * performance, chiffres, puis la prochaine récompense en dernier. */
 export function endScreen(g: Game, playSeconds: number, onFree: () => void, onTitle: () => void): HTMLElement {
   const recap: EndRecap = {
     seed: g.seed, playSeconds,
@@ -172,10 +177,11 @@ export function endScreen(g: Game, playSeconds: number, onFree: () => void, onTi
   ];
   queue.forEach((e, i) => e.style.setProperty('--i', String(i)));
   const btns = h('div', { class: 'end-actions' },
-    h('button', { class: 'btn primary cta', id: 'continuer-vol', onclick: () => { el.remove(); onFree(); } }, 'Continuer à voler'),
+    ruban(h('button', { class: 'btn primary cta', id: 'continuer-vol', onclick: () => { el.remove(); onFree(); } }, 'Continuer à voler')),
     h('button', { class: 'btn discreet', onclick: () => { el.remove(); onTitle(); } }, 'Écran titre'));
   btns.style.setProperty('--i', String(queue.length));
-  const el = h('div', { class: 'screen story', id: 'fin' }, artBg('fin', 0), h('div', { class: 'story-veil' }),
+  const el = h('div', { class: 'screen story papier', id: 'fin' }, h('div', { class: 'lavis-fond', 'aria-hidden': 'true' }),
+    cerfVolant(artBg('fin', 0), null, 'fin-kite'),
     h('div', { class: 'story-box end' }, ...queue, btns));
   ui().append(el);
   return el;

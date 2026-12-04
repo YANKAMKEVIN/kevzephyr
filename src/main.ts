@@ -1,10 +1,11 @@
-import '@fontsource/cormorant-garamond/500.css';
-import '@fontsource/cormorant-garamond/700.css';
-import '@fontsource/cormorant-garamond/500-italic.css';
-import '@fontsource/nunito/500.css';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
+// Polices embarquées (hors ligne) : Italiana pour les titres, Jost pour le texte ; latin seulement.
+import '@fontsource/italiana/latin-400.css';
+import '@fontsource/jost/latin-400.css';
+import '@fontsource/jost/latin-500.css';
+import '@fontsource/jost/latin-700.css';
 import './ui/style.css';
+import './ui/aquarelle.css';
+import './ui/rubans.css';
 import { App } from './app/app';
 import { initNatif } from './native/natif';
 

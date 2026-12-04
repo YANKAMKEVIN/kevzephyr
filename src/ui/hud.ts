@@ -1,4 +1,8 @@
-/** Affichage tête haute : région, carillons, altitude, variomètre, souffle, boussole d'objectif, messages. */
+/**
+ * Affichage tête haute : région, carillons, altitude, variomètre, souffle, boussole d'objectif, messages.
+ * Tout est posé sur des lavis de papier (textes lisibles sur n'importe quel ciel) ; les boutons sont
+ * de petits cerfs-volants en losange.
+ */
 import type { Game } from '../game/game';
 import { REGIONS } from '../world/regions';
 import { h, ICON, fmtDist } from './dom';
@@ -23,8 +27,8 @@ export class Hud {
   private lastKind = '';
 
   constructor(parent: HTMLElement, private onPause: () => void, private onMap: () => void) {
-    const pauseBtn = h('button', { class: 'round-btn', 'aria-label': 'Pause', html: ICON.pause, onclick: () => this.onPause() });
-    const mapBtn = h('button', { class: 'round-btn', 'aria-label': 'Carte', html: ICON.map, onclick: () => this.onMap() });
+    const pauseBtn = h('button', { class: 'btn-losange', 'aria-label': 'Pause', html: ICON.pause, onclick: () => this.onPause() });
+    const mapBtn = h('button', { class: 'btn-losange', 'aria-label': 'Carte', html: ICON.map, onclick: () => this.onMap() });
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'hud-tl' }, this.region, h('div', { class: 'hud-chips' }, this.bells, this.plumes)),
       h('div', { class: 'hud-tr' },
