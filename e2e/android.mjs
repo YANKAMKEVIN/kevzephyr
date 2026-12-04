@@ -52,7 +52,9 @@ try {
   // Jeu direct : « Prendre le vent » lance le vol d'un seul toucher ; le prologue défile en bandeau.
   await tapOn(page, '#nouvelle');
   if (!(await until(page, 'le vol commence', () => window.__kevzephyr.state === 'jeu', 15000))) throw new Error("le vol n'a pas commencé");
-  if (await until(page, 'prologue en bandeau', () => !!document.querySelector('#recit-bandeau:not(.cache)'), 20000)) check(true, 'prologue en bandeau pendant le vol');
+  // Le bandeau attend 5,5 s de vol ; sur l'émulateur logiciel (4 images/s, pas de temps plafonné à
+  // 0,1 s), ces 5,5 s de jeu en demandent 15 à 30 de vraies : on laisse une minute.
+  if (await until(page, 'prologue en bandeau', () => !!document.querySelector('#recit-bandeau:not(.cache)'), 60000)) check(true, 'prologue en bandeau pendant le vol');
   await shot('2-recit');
 
   // Décollage au doigt (bouton « Décoller »), puis le bâton tactile incline le planeur.
