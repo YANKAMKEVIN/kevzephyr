@@ -19,8 +19,8 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 
 ### Premiers pas (version 1.3.0)
 
-- **Accueil à un seul bouton**, sous le pouce (à 75 % de la hauteur) : « Jouer » la première fois, « Reprendre le vol » ensuite. « Nouvelle partie » et « Vol libre » sont des boutons discrets ; « Nouvelle partie » demande un second toucher avant d'effacer la partie.
-- **Deux touchers avant de voler** : « Jouer », puis « Prendre le vent » (le bouton du récit est là tout de suite, on n'attend pas la fin du texte).
+- **Accueil à un seul bouton**, sous le pouce (à 75 % de la hauteur) : « Prendre le vent » la première fois, « Reprendre le vol » ensuite. « Nouvelle partie » et « Vol libre » sont des boutons discrets ; « Nouvelle partie » demande un second toucher avant d'effacer la partie.
+- **Un seul toucher avant de voler** : « Prendre le vent » lance le vol ; le prologue défile en bandeau pendant le vol et se relit dans le carnet.
 - **Premier vol guidé** : une main fantôme touche « Décoller » (le bouton est éclairé, le reste assombri), puis montre le glisser du doigt qui fait virer. Elle ne prend aucun toucher et disparaît pour de bon après le premier virage (drapeau dans la sauvegarde, version 3).
 - **Fin de l'histoire** : un titre qui change d'une partie à l'autre, une phrase qui nomme ta performance, tes chiffres, puis la prochaine récompense (plumes, cairns, or aux couronnes), en file toutes les 0,3 s.
 - **Couronnes** : le résultat dit la médaille et la marche suivante (« Argent en 33,0 s. L'or est à 30,0 s. ») ; un parcours manqué dit pourquoi (posé en route, trop lent) et comment relancer.
@@ -48,7 +48,7 @@ L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/ke
 - Bouton retour :
   - en plein vol, il ouvre la pause (jamais de sortie accidentelle en plein ciel) ;
   - en pause, il reprend le vol ;
-  - le récit et l'épilogue ramènent au titre ;
+  - l'épilogue ramène au titre ;
   - au titre, il quitte l'appli.
 - Quand l'appli passe derrière, le vol se met en pause, le son se coupe et la partie est sauvegardée.
 - Tout est embarqué, polices comprises : l'appli marche hors ligne.
@@ -105,7 +105,7 @@ npm run lint         # style
 npm test             # tests unitaires et parcours complets simulés
 npm run build        # version de production (dist/)
 npm run e2e          # parcours complet dans Chromium (après build), captures dans captures-e2e/
-npm run e2e:grille   # grille top 10 sur téléphone : accueil, 2 touchers, premier geste guidé < 10 s, cibles, contrastes
+npm run e2e:grille   # grille top 10 sur téléphone : accueil, 1 toucher, premier geste guidé < 10 s, cibles, contrastes
 ```
 
 Paramètres d'URL utiles :

@@ -14,7 +14,8 @@ import { Coach } from '../ui/coach';
 import { guideStep, turnLearned, turnProgress, type GuideStep } from '../game/guide';
 import type { GameInput } from '../game/game';
 import { ui } from '../ui/dom';
-import { titleScreen, storyScreen, menuScreen, endScreen, clearScreens, regionCard, PROLOGUE, type MenuTab, type Options } from '../ui/screens';
+import { StoryBanner } from '../ui/recit';
+import { titleScreen, menuScreen, endScreen, clearScreens, regionCard, PROLOGUE, type MenuTab, type Options } from '../ui/screens';
 import { snapshot, store, load, clear, restore, type KV } from '../save/save';
 import { safeKV, loadOptions, saveOptions } from './storage';
 import { handleEvent } from './events';
@@ -40,6 +41,7 @@ export class App {
   readonly input = new Input();
   readonly audio = new Audio();
   readonly hud: Hud;
+  readonly story: StoryBanner;
   readonly touch: TouchControls | null;
   readonly coach: Coach;
   /** Étape du premier vol guidé en cours (null : rien à montrer). */
@@ -62,6 +64,7 @@ export class App {
     this.renderer.setGame(this.game);
     this.applyOptions();
     this.hud = new Hud(ui(), () => this.openMenu('carnet'), () => this.openMenu('carte'));
+    this.story = new StoryBanner(ui());
     this.touch = isTouch() ? new TouchControls(ui(), this.input) : null;
     this.coach = new Coach(ui());
     document.body.classList.toggle('tactile', this.touch !== null);
@@ -96,6 +99,7 @@ export class App {
 
   showTitle(): void {
     clearScreens();
+    this.story.stop();
     this.menu = null;
     this.setState('titre');
     const saved = load(this.kv, this.counts());
@@ -122,8 +126,9 @@ export class App {
     g.guided = guided;
     this.use(g, 0);
     clearScreens();
-    this.setState('recit');
-    storyScreen(PROLOGUE, 'nid', 0, 'Prendre le vent', () => this.fly());
+    this.fly();
+    // Jeu direct : le prologue défile en bandeau pendant le vol, une fois le nom de la région effacé.
+    this.story.start(PROLOGUE, 5.5);
   }
 
   continueGame(): void {
@@ -132,6 +137,7 @@ export class App {
     this.free = false;
     this.use(restore(saved.data), saved.data.playSeconds);
     clearScreens();
+    this.story.stop();
     this.fly();
     if (saved.fromBackup) this.hud.toast('Sauvegarde de secours restaurée', 'info', 4000);
   }
@@ -145,6 +151,7 @@ export class App {
     g.ended = true;
     this.use(g, 0);
     clearScreens();
+    this.story.stop();
     this.fly();
     this.hud.toast('Vol libre : tous les cieux sont ouverts', 'info', 4000);
   }
@@ -267,10 +274,11 @@ export class App {
     if (flying && s.boosting && !this.wasBoosting && !this.bot) buzz(HAPTICS.boost);
     this.wasBoosting = s.boosting;
     this.audio.update(dt, flying ? s.airspeed : 0, g.air.w - 0.9, flying, g.region);
-    // Titre, récit et épilogue couvrent tout l'écran : la scène 3D n'est dessinée qu'une fois
+    // Titre et épilogue couvrent tout l'écran : la scène 3D n'est dessinée qu'une fois
     // (shaders prêts pour le vol), puis plus du tout tant qu'ils sont là (batterie, démarrage rapide).
-    const covered = this.state === 'titre' || this.state === 'recit' || this.state === 'fin';
+    const covered = this.state === 'titre' || this.state === 'fin';
     if (!covered || !this.drawn) { this.renderer.render(dt, this.t); this.drawn = true; }
+    this.story.tick(dt, this.state === 'jeu');
     if (this.state === 'jeu' || this.state === 'pause') {
       this.hud.update(g, (x, y, z) => this.project(x, y, z), this.touch !== null);
       this.touch?.setPerched(s.perched);

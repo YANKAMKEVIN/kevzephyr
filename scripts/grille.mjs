@@ -144,11 +144,8 @@ try {
   // ——— Au plus 2 touchers avant de jouer ———
   let touches = 0;
   await page.tap('#titre .cta'); touches++;
-  await stable(page, '#recit .cta');
-  lap('récit stable');
-  check(await page.$eval('#recit .cta', (e) => e.textContent.trim()) === 'Prendre le vent', 'récit : un seul bouton « Prendre le vent », visible sans attendre la fin du texte');
-  await page.tap('#recit .cta'); touches++;
   await page.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
+  check(!(await page.$('#recit')), 'aucun écran de récit entre l\'accueil et le vol (le prologue passe en bandeau)');
   check(touches <= 2 && (await state(page)) === 'jeu', `${touches} touchers entre l'accueil et le vol (2 au plus)`);
 
   // ——— Premier geste guidé : la main désigne « Décoller », le reste s'assombrit ———
@@ -223,8 +220,6 @@ try {
   await page.tap('#nouvelle');
   check(await state(page) === 'titre' && /Effacer/.test(await page.$eval('#nouvelle', (e) => e.textContent)), '« Nouvelle partie » demande un second toucher avant d\'effacer la partie');
   await page.tap('#nouvelle');
-  await stable(page, '#recit .cta');
-  await page.tap('#recit .cta');
   await page.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
   await page.waitForTimeout(600);
   check(await guide(page) === null && await page.$eval('#coach', (e) => e.hidden), 'nouvelle histoire : la main ne revient pas');
@@ -257,10 +252,6 @@ try {
   const sc = await s.$eval('#titre .cta', (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, cy: (r.y + r.height / 2) / 640 }; });
   check(sc.w >= 240 && sc.h >= 52 && sc.cy >= 0.72 && sc.cy <= 0.79, `360 × 640 : bouton ${Math.round(sc.w)} × ${Math.round(sc.h)} px à ${(sc.cy * 100).toFixed(1)} %`);
   await s.tap('#titre .cta');
-  await stable(s, '#recit .cta');
-  const over = await s.evaluate(() => { const b = document.querySelector('#recit .cta').getBoundingClientRect(); const t = document.querySelector('#recit .story-box').getBoundingClientRect(); return t.bottom <= b.top + 1; });
-  check(over, '360 × 640 : le récit ne passe pas sous le bouton');
-  await s.tap('#recit .cta');
   await s.waitForFunction(() => window.__kevzephyr?.state === 'jeu');
   await stable(s, '#coach .coach-hand', 20000, true);
   const lay = await s.evaluate(() => {

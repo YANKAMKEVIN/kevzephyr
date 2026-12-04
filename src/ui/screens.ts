@@ -1,4 +1,4 @@
-/** Écrans : titre, prologue, carte de région, menu (carnet, carte, réglages), fin. */
+/** Écrans : titre, carte de région, menu (carnet avec le prologue, carte, réglages), fin. */
 import type { Game } from '../game/game';
 import { VISTAS, EPILOGUE, PROLOGUE } from '../game/lore';
 import { medalFor, SOUFFLE_CAP } from '../game/game';
@@ -34,7 +34,7 @@ export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () 
     fresh.classList.add('confirm');
     fresh.textContent = 'Effacer et recommencer ?';
     setTimeout(() => { fresh.classList.remove('confirm'); fresh.textContent = 'Nouvelle partie'; }, 4000);
-  } }, hasSave ? 'Nouvelle partie' : 'Jouer');
+  } }, hasSave ? 'Nouvelle partie' : 'Prendre le vent');
   const el = h('div', { class: 'screen title', id: 'titre' },
     artBg('titre', 0),
     h('div', { class: 'title-veil' }),
@@ -45,20 +45,6 @@ export function titleScreen(hasSave: boolean, onNew: () => void, onContinue: () 
       hasSave ? h('button', { class: 'btn primary cta', id: 'continuer', onclick: onContinue }, 'Reprendre le vol') : fresh,
       hasSave ? h('div', { class: 'title-more' }, fresh, h('button', { class: 'btn discreet', id: 'libre', onclick: onFree }, 'Vol libre')) : null,
       h('p', { class: 'controls-hint' }, 'Flèches ou ZQSD : incliner et piquer · Espace : élan · Échap : pause')));
-  ui().append(el);
-  return el;
-}
-
-/** Récit court : le bouton est là tout de suite (on peut partir sans tout lire), les lignes suivent. */
-export function storyScreen(lines: readonly string[], img: string, ri: number, button: string, onDone: () => void, id = 'recit'): HTMLElement {
-  const box = h('div', { class: 'story-box' });
-  lines.forEach((l, i) => {
-    const p = h('p', {}, l);
-    p.style.setProperty('--i', String(i + 1));
-    box.append(p);
-  });
-  const btn = h('button', { class: 'btn primary cta', onclick: () => { el.remove(); onDone(); } }, button);
-  const el = h('div', { class: 'screen story', id }, artBg(img, ri), h('div', { class: 'story-veil' }), box, h('div', { class: 'title-actions' }, btn));
   ui().append(el);
   return el;
 }
@@ -130,6 +116,8 @@ function carnet(g: Game, playSeconds: number): HTMLElement {
       h('div', {}, h('b', {}, `${g.plumes.size}/${g.world.plumes.length}`), h('small', {}, 'plumes')),
       h('div', {}, h('b', {}, fmtDist(g.stats.distance)), h('small', {}, 'parcourus')),
       h('div', {}, h('b', {}, fmtTime(playSeconds)), h('small', {}, 'de vol'))),
+    // Le prologue défile en bandeau au premier vol ; le carnet le garde pour le relire.
+    h('div', { class: 'prologue', id: 'carnet-prologue' }, h('h3', {}, 'Prologue'), ...PROLOGUE.map((l) => h('p', {}, l))),
     list);
 }
 
