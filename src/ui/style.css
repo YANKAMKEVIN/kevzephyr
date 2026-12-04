@@ -54,7 +54,7 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 .story-box { position: relative; align-self: start; max-width: 640px; padding: 0 24px; text-align: center; display: grid; gap: 12px; justify-items: center; }
 /* Les éléments arrivent en file : un toutes les 0,3 s (--i), sans délai en mouvement réduit. */
 .story-box > * { animation: rise .45s cubic-bezier(.2, .9, .3, 1.25) calc(var(--i, 0) * .3s) both; }
-.story-box p { font-family: var(--titre); font-size: clamp(20px, 3.4vw, 26px); line-height: 1.35; color: var(--ink); margin: 0; }
+.story-box p { font-family: var(--texte); font-style: italic; font-size: clamp(17px, 2.8vw, 21px); line-height: 1.45; color: var(--ink); margin: 0; }
 .story-box .summary { margin-top: 8px; }
 #fin { overflow-y: auto; align-items: start; grid-template-rows: auto auto; align-content: start; }
 #fin .fin-kite { position: relative; margin: max(4vh, 18px) auto 0; --cv-l: min(140px, 22vh); }
@@ -77,11 +77,11 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 /* Récit en bandeau (src/ui/recit.ts) : le prologue défile pendant le premier vol, sans prendre de toucher. */
 .recit-bandeau { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 18%; width: min(600px, 90vw); z-index: 4; pointer-events: none !important; text-align: center; }
 .recit-bandeau.cache { display: none; }
-.recit-txt { display: inline-block; margin: 0; padding: 12px 26px 14px; background-color: var(--lavis); font-family: var(--titre); font-size: clamp(21px, 2.6vw, 25px); line-height: 1.3; color: var(--ink); }
+.recit-txt { display: inline-block; margin: 0; padding: 12px 26px 14px; background-color: var(--lavis); font-family: var(--texte); font-style: italic; font-size: clamp(16px, 2.2vw, 19px); line-height: 1.3; color: var(--ink); }
 .recit-txt.entre { animation: rise .9s ease-out both; }
 .prologue { margin: 0 0 16px; padding: 18px 22px 18px; background-color: rgba(181, 214, 234, .2); }
 .prologue h3 { margin: 0 0 4px; font-family: var(--titre); font-weight: 400; font-size: 24px; color: var(--ardoise); }
-.prologue p { margin: 4px 0; font-family: var(--titre); font-size: 20px; line-height: 1.35; color: var(--ink); }
+.prologue p { margin: 4px 0; font-family: var(--texte); font-style: italic; font-size: 16px; line-height: 1.5; color: var(--ink); }
 
 /* HUD : lavis de papier pour les textes, cerfs-volants en losange pour les boutons. */
 .hud { position: fixed; inset: 0; pointer-events: none !important; }
@@ -175,7 +175,7 @@ body:not(.en-vol) .coach, body.en-pause .coach { display: none; }
 .reg-stats svg { color: #C4604B; }
 .vista, .lore { font-size: 16px; margin: 6px 0 0; line-height: 1.35; }
 .vista b { font-family: var(--titre); font-weight: 400; font-size: 19px; color: var(--ardoise); }
-.lore { font-family: var(--titre); font-size: 18px; color: var(--ink); }
+.lore { font-family: var(--texte); font-style: italic; font-size: 15px; color: var(--ink); }
 .muted { color: var(--ink-soft); font-size: 15px; margin: 6px 0 0; }
 .map-wrap { display: grid; gap: 8px; }
 canvas.map { width: 100%; aspect-ratio: 4 / 3; max-height: 60vh; -webkit-mask: var(--bord-feuille) center / 100% 100% no-repeat; mask: var(--bord-feuille) center / 100% 100% no-repeat; }

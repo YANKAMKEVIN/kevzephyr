@@ -1,6 +1,7 @@
 // Polices embarquées (hors ligne) : Italiana pour les titres, Jost pour le texte ; latin seulement.
 import '@fontsource/italiana/latin-400.css';
 import '@fontsource/jost/latin-400.css';
+import '@fontsource/jost/latin-400-italic.css';
 import '@fontsource/jost/latin-500.css';
 import '@fontsource/jost/latin-700.css';
 import './ui/style.css';
