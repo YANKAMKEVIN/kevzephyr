@@ -214,6 +214,10 @@ try {
   const back = await page.evaluate(() => ({ primary: [...document.querySelectorAll('#titre .btn.primary')].map((b) => b.id), cy: document.querySelector('#titre .cta').getBoundingClientRect() }));
   check(back.primary.length === 1 && back.primary[0] === 'continuer', `partie en cours : une seule couleur d'action, sur « Reprendre le vol » (${back.primary.join(', ')})`);
   check((back.cy.y + back.cy.height / 2) / H >= 0.72 && (back.cy.y + back.cy.height / 2) / H <= 0.79, 'partie en cours : « Reprendre le vol » entre 72 et 79 % de la hauteur');
+  // Une seule couleur d'action à l'écran : aucun autre ruban ne porte le fond du ruban d'action.
+  const fonds = await page.evaluate(() => [...document.querySelectorAll('#titre button')].map((e) => [e.id, getComputedStyle(e).backgroundColor]));
+  const fondAction = fonds.find(([id]) => id === 'continuer')?.[1];
+  check(fonds.filter(([, c]) => c === fondAction).length === 1, `partie en cours : le fond du ruban d'action n'est porté que par lui (${fonds.map((f) => f.join(' ')).join(' · ')})`);
   await targets(page, '#titre button', 'accueil avec partie');
   await contrasts(page, ['#titre .btn'], 'accueil avec partie');
   await page.screenshot({ path: `${OUT}/grille_5_accueil_partie.png` });

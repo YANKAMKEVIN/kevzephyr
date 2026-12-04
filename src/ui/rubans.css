@@ -1,0 +1,89 @@
+/*
+ * Boutons et mouvement : rubans de tissu à bouts fendus, cerfs-volants en losange, queues qui
+ * ondulent à la brise. Les cibles (boutons) restent immobiles sous le doigt ; seuls les queues, les
+ * voiles et les nœuds bougent, en transform uniquement (aucun recalcul de mise en page).
+ */
+:root {
+  /* Tissu : fil de trame clair et lumière sur le haut du ruban (teintes claires seulement). */
+  --tissu: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, .14) 3px 4px), linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 55%);
+  /* Queue de ruban ondulée, bout fendu à gauche (attache à droite), et son miroir. */
+  --queue-g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M100 6 C80 0 62 13 44 7 S14 2 0 5 L9 14 L0 25 C14 27 30 29 45 22 S80 27 100 23 Z'/%3E%3C/svg%3E");
+  --queue-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 100 0)' d='M100 6 C80 0 62 13 44 7 S14 2 0 5 L9 14 L0 25 C14 27 30 29 45 22 S80 27 100 23 Z'/%3E%3C/svg%3E");
+  /* Armature d'un cerf-volant losange (voile haute à 36 %) et d'un petit losange. */
+  --armature: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%233B4A63' vector-effect='non-scaling-stroke'%3E%3Cpath d='M50 .8 L99.2 36 L50 99.2 L.8 36 Z' stroke-width='2.5' vector-effect='non-scaling-stroke' opacity='.8'/%3E%3Cpath d='M50 1 V99 M1 36 H99' stroke-width='1.5' vector-effect='non-scaling-stroke' opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
+  --contour-cv: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%233B4A63'%3E%3Cpath d='M50 1.5 L98.5 40 L50 98.5 L1.5 40 Z' stroke-width='2.5' vector-effect='non-scaling-stroke' opacity='.7'/%3E%3Cpath d='M50 2 V98 M2 40 H98' stroke-width='1' vector-effect='non-scaling-stroke' opacity='.22'/%3E%3C/g%3E%3C/svg%3E");
+  --contour-losange: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 2 L98 50 L50 98 L2 50 Z' fill='none' stroke='%233B4A63' stroke-width='2.5' vector-effect='non-scaling-stroke' opacity='.7'/%3E%3C/svg%3E");
+}
+
+/* ——— Rubans (boutons) ——— */
+.btn { position: relative; pointer-events: auto; border: 0; border-radius: 0; min-height: 48px; padding: 12px 34px; font-family: var(--texte); font-weight: 700; font-size: 16px; letter-spacing: .04em; color: var(--ink);
+  background-color: var(--ciel-lavis); background-image: var(--tissu);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); transition: transform .15s, background-color .2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 3px solid var(--ardoise); outline-offset: -7px; }
+/* Ruban d'action : le corail, seule couleur d'action du jeu. */
+.btn.primary { background-color: var(--action); background-image: var(--tissu), linear-gradient(180deg, var(--action), var(--action-2)); color: var(--on-action); }
+.btn.cta { font-size: 21px; min-height: 60px; width: min(300px, 72vw); padding: 14px 30px; letter-spacing: .05em; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%); }
+/* Rubans secondaires : bleu ciel délavé, plus étroits. « Effacer ? » vire au corail délavé. */
+.btn.discreet { font-size: 15px; font-weight: 500; padding: 10px 28px; min-height: 46px; }
+.btn.discreet.confirm { background-color: var(--corail-lavis); font-weight: 700; }
+
+/* Deux queues de tissu pendent du ruban d'action et flottent au vent. */
+.ruban { position: relative; display: inline-grid; isolation: isolate; }
+.ruban > .btn { z-index: 1; }
+.queue { position: absolute; top: 50%; width: clamp(40px, 13vw, 76px); height: 22px; margin-top: 2px; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, #F2A693, var(--action-2) 60%, #C9654F); }
+.ruban.ciel .queue { background: linear-gradient(180deg, var(--ciel-lavis), var(--ciel) 60%, #5E9CC2); }
+.queue.g { right: calc(100% - 10px); transform-origin: 100% 40%; -webkit-mask: var(--queue-g) center / 100% 100% no-repeat; mask: var(--queue-g) center / 100% 100% no-repeat; animation: brise-g 3.4s ease-in-out infinite alternate; }
+.queue.d { left: calc(100% - 10px); transform-origin: 0 40%; -webkit-mask: var(--queue-d) center / 100% 100% no-repeat; mask: var(--queue-d) center / 100% 100% no-repeat; animation: brise-d 3.9s ease-in-out -1.3s infinite alternate; }
+@keyframes brise-g { from { transform: rotate(-10deg) skewY(5deg); } to { transform: rotate(-22deg) skewY(-7deg) scaleX(.9); } }
+@keyframes brise-d { from { transform: rotate(9deg) skewY(-5deg); } to { transform: rotate(20deg) skewY(7deg) scaleX(.9); } }
+
+/* ——— Onglets du menu : rubans courts à bout fendu ——— */
+.tab { border: 0; min-height: 44px; padding: 8px 28px 8px 16px; font-weight: 500; font-size: 16px; color: var(--ink-soft); background-color: var(--paper-2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%); }
+.tab.on { background-color: var(--ciel-lavis); background-image: var(--tissu); color: var(--ink); font-weight: 700; }
+
+/* ——— Cerf-volant losange (titre, fin) ——— */
+.cerf-volant { position: relative; width: var(--cv-l); }
+.cv-corps { position: relative; width: var(--cv-l); aspect-ratio: 5 / 6; transform-origin: 50% 30%; animation: cv-brise 6.5s ease-in-out infinite alternate; }
+.cv-voile { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 36%, 50% 100%, 0 36%); background: var(--ciel-lavis); }
+.cv-voile .art-bg { inset: -8%; }
+.cv-armature { position: absolute; inset: 0; background: var(--armature) center / 100% 100% no-repeat; }
+.cv-queue { position: absolute; left: 50%; top: calc(100% - 2px); width: 2px; height: calc(var(--cv-l) * .62); margin-left: -1px; background: linear-gradient(rgba(59, 74, 99, .7), rgba(59, 74, 99, .15)); transform-origin: 50% 0; animation: queue-brise 3.3s ease-in-out infinite alternate; }
+.noeud { position: absolute; left: -10px; width: 22px; height: 11px; clip-path: polygon(0 0, 50% 38%, 100% 0, 100% 100%, 50% 62%, 0 100%); background: var(--corail); animation: noeud 1.7s ease-in-out infinite alternate; }
+.noeud.ciel { background: var(--ciel); animation-delay: -.8s; }
+.noeud:nth-child(1) { top: 12%; } .noeud:nth-child(2) { top: 30%; } .noeud:nth-child(3) { top: 48%; } .noeud:nth-child(4) { top: 66%; } .noeud:nth-child(5) { top: 84%; }
+@keyframes cv-brise { from { transform: rotate(-5deg) translateY(2px); } to { transform: rotate(4deg) translateY(-8px); } }
+@keyframes queue-brise { from { transform: rotate(9deg); } to { transform: rotate(-7deg); } }
+@keyframes noeud { from { transform: rotate(-12deg) scaleX(.85); } to { transform: rotate(10deg) scaleX(1.05); } }
+#fin .fin-kite { margin-bottom: calc(var(--cv-l) * .45); }
+#fin .fin-kite .cv-queue { height: calc(var(--cv-l) * .5); }
+
+/* ——— Petits cerfs-volants du HUD ——— */
+.btn-losange { width: 52px; height: 52px; border: 0; padding: 0; display: grid; place-items: center; color: var(--ardoise);
+  background-color: var(--papier); background-image: var(--contour-losange), var(--grain); background-size: 100% 100%, 200px 200px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.btn-losange svg { width: 20px; height: 20px; }
+.btn-losange:active { background-color: var(--ciel-lavis); }
+.marker-ic { background-color: var(--papier); background-image: var(--contour-losange); background-size: 100% 100%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); animation: cv-mini 2.6s ease-in-out infinite alternate; }
+.marker-ic svg { width: 17px; height: 17px; }
+@keyframes cv-mini { from { transform: rotate(-9deg); } to { transform: rotate(8deg); } }
+
+/* Élan et Décoller : deux cerfs-volants, la queue au vent. */
+.tkite { position: relative; display: grid; justify-items: center; }
+.tbtn { pointer-events: auto; touch-action: none; border: 0; width: 96px; height: 104px; padding: 0 0 24px; display: grid; place-content: center; justify-items: center; gap: 0; font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--ink);
+  background-color: var(--papier); background-image: var(--contour-cv), var(--grain); background-size: 100% 100%, 200px 200px;
+  clip-path: polygon(50% 0, 100% 40%, 50% 100%, 0 40%); }
+.tbtn svg { width: 26px; height: 26px; color: #3F7FA6; }
+.tbtn.on { background-color: var(--ciel-lavis); transform: scale(.95); }
+.tbtn.takeoff { background-color: var(--action); background-image: var(--contour-cv), linear-gradient(180deg, var(--action), var(--action-2)); background-size: 100% 100%, 100% 100%; color: var(--on-action); }
+.tbtn.takeoff svg { color: var(--on-action); }
+.tkite-queue { position: absolute; left: 50%; top: calc(100% - 3px); width: 2px; height: 28px; margin-left: -1px; background: rgba(59, 74, 99, .55); pointer-events: none; transform-origin: 50% 0; animation: queue-brise 2.8s ease-in-out infinite alternate; }
+.tkite-queue::before, .tkite-queue::after { content: ''; position: absolute; left: -8px; width: 18px; height: 9px; clip-path: polygon(0 0, 50% 38%, 100% 0, 100% 100%, 50% 62%, 0 100%); background: var(--corail); }
+.tkite-queue::before { top: 6px; } .tkite-queue::after { top: 19px; background: var(--ciel); }
+
+@media (prefers-reduced-motion: reduce) {
+  .queue, .cv-corps, .cv-queue, .noeud, .marker-ic, .tkite-queue, .lavis-fond, .art-bg.loaded { animation: none !important; }
+}

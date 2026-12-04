@@ -1,0 +1,50 @@
+/*
+ * Matière : papier d'aquarelle rosé à grain, lavis aux bords irréguliers où le pigment s'accumule.
+ * Tout est statique (images de fond et masques calculés une fois) : rien ne se redessine à chaque image.
+ * Les textes gardent toujours une couleur de fond opaque ou presque (le lavis) : les dégradés posés
+ * par-dessus ne sont que des teintes claires, jamais une ombre sous l'encre.
+ */
+:root {
+  /* Grain du papier : bruit fractal très léger, en tuile. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .32 .55 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29'/%3E%3C/svg%3E");
+  /* Bord d'un lavis : une bande au pinceau, bouts irréguliers, bords qui ondulent à peine. */
+  --bord-lavis: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C14 3 27 6 40 3 S66 5 79 2 S94 4 98 7 C99 24 96 38 99 52 S97 82 99 93 C86 98 72 95 58 98 S30 96 18 98 S5 97 1 94 C3 77 0 64 2 49 S1 21 3 9 Z'/%3E%3C/svg%3E");
+  /* Pigment qui s'accumule au bord d'un lavis en séchant (teinte claire, jamais sombre). */
+  /* Les mêmes bords en découpe géométrique, pour les grandes surfaces du menu : un masque d'image
+     y coûte une surface hors écran par élément, ce que le rendu logiciel des émulateurs ne supporte pas. */
+  --clip-feuille: polygon(1% 1.5%, 12% .8%, 24% 1.6%, 37% .6%, 50% 1.4%, 63% .5%, 76% 1.3%, 88% .7%, 99.2% 1.2%, 98.6% 14%, 99.4% 30%, 98.8% 47%, 99.5% 63%, 98.7% 80%, 99.3% 98.8%, 87% 99.4%, 74% 98.6%, 61% 99.5%, 48% 98.7%, 35% 99.4%, 22% 98.6%, 10% 99.3%, .8% 98.6%, 1.4% 84%, .6% 67%, 1.3% 50%, .5% 33%, 1.2% 17%);
+  --clip-lavis: polygon(3% 9%, 14% 4.5%, 27% 5.5%, 40% 3%, 53% 4%, 66% 4.5%, 79% 2%, 90% 3%, 98% 7%, 97.5% 24%, 96.5% 38%, 99% 52%, 97.5% 67%, 98% 82%, 99% 93%, 86% 97.5%, 72% 95.5%, 58% 98%, 44% 96.5%, 30% 96%, 18% 98%, 5% 97%, 1% 94%, 2.5% 77%, .5% 64%, 2% 49%, 1% 35%, 1.5% 21%);
+  --bord-pigment: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0) 62%, rgba(232, 142, 122, .14) 100%);
+}
+
+/* Feuille d'aquarelle plein écran (titre, fin) : fond opaque, grain, taches de lavis. */
+.papier { background-color: var(--papier); background-image: var(--grain); background-size: 200px 200px; }
+.lavis-fond { position: absolute; inset: -6%; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 38% at 30% 8%, rgba(125, 183, 217, .42), rgba(125, 183, 217, 0) 70%),
+    radial-gradient(ellipse 46% 26% at 86% 22%, rgba(181, 214, 234, .5), rgba(181, 214, 234, 0) 72%),
+    radial-gradient(ellipse 60% 30% at 78% 96%, rgba(232, 142, 122, .34), rgba(232, 142, 122, 0) 70%),
+    radial-gradient(ellipse 40% 22% at 6% 70%, rgba(245, 207, 196, .55), rgba(245, 207, 196, 0) 72%);
+  animation: lavis-derive 24s ease-in-out infinite alternate; }
+@keyframes lavis-derive { from { transform: translate3d(-1.5%, 0, 0) scale(1.02); } to { transform: translate3d(1.5%, -1%, 0) scale(1.05); } }
+
+/* Lavis de papier sous les textes : bords irréguliers (masque), pigment au bord, grain. */
+.lavis, .title-box, .controls-hint, .hud-tl, .gauge, .souffle-wrap, .hud-hint, .hud-timer, .marker-txt, .toast,
+.coach-caption, .recit-txt, .region-card, .story-box.end p.end-perf, .story-box.end p.end-next, .summary > div, .prologue {
+  background-image: var(--bord-pigment), var(--grain);
+  background-size: 100% 100%, 200px 200px;
+  -webkit-mask: var(--bord-lavis) center / 100% 100% no-repeat;
+  mask: var(--bord-lavis) center / 100% 100% no-repeat;
+}
+/* Dans le menu, les cases de chiffres et le prologue sont des touches de lavis, sans grain (déjà sur la feuille). */
+.summary > div, .prologue { background-image: var(--bord-pigment); background-size: 100% 100%;
+  -webkit-mask: none; mask: none; clip-path: var(--clip-lavis); }
+
+/* Feuille du menu de pause. */
+.feuille { background-color: var(--papier); background-image: var(--grain); background-size: 200px 200px;
+  clip-path: var(--clip-feuille); }
+/* Traits de pinceau qui séparent les régions du carnet et le pied de la feuille. */
+.reg + .reg::before, .panel-foot::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, rgba(125, 183, 217, 0), rgba(125, 183, 217, .7) 12%, rgba(125, 183, 217, .45) 70%, rgba(125, 183, 217, 0));
+  clip-path: var(--clip-lavis); }
+.panel-foot::before { left: 20px; right: 20px; }

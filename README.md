@@ -17,6 +17,19 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 - **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
+### Identité « cerf-volant et aquarelle » (version 1.4.0)
+
+L'interface est faite de ce dont parle le jeu : le vent, le papier, le tissu.
+
+- **Matière** : papier d'aquarelle rosé à grain ; les textes posés sur le ciel sont sur des lavis aux bords irréguliers, où le pigment s'accumule en séchant.
+- **Lettrage** : Italiana, fine et aérienne, pour le nom du jeu, les régions et les titres ; Jost pour le texte. Les deux sont embarquées (hors ligne, sous-ensemble latin).
+- **Bouton** : un ruban de tissu à bouts fendus. Le ruban d'action est corail (la seule couleur d'action), deux queues de tissu en pendent ; les rubans secondaires sont bleu ciel délavé. Les boutons du vol (carte, pause, Élan, Décoller) sont de petits cerfs-volants en losange.
+- **Verbe** : « Prendre le vent ».
+- **Mouvement** : au repos, tout bouge avec la brise : le cerf-volant du titre se balance, sa queue à nœuds ondule, les queues des rubans flottent, le lavis du fond dérive. Seuls des transform sont animés, les cibles ne bougent jamais sous le doigt, et tout s'arrête en mouvement réduit.
+- **Palette** : papier rosé `#F6E9E4`, corail `#E88E7A`, bleu ciel `#7DB7D9`, ardoise `#3B4A63` (jetons dans `src/ui/style.css`).
+- L'écran titre et l'épilogue peignent leur illustration dans la voile d'un cerf-volant ; le menu de pause est une feuille au bord déchiré, avec des onglets en rubans ; la carte est peinte au lavis.
+- Feuilles de style : `src/ui/style.css` (jetons et mise en page), `src/ui/aquarelle.css` (matière), `src/ui/rubans.css` (rubans, cerfs-volants, brise) ; objets dans `src/ui/ruban.ts`.
+
 ### Premiers pas (version 1.3.0)
 
 - **Accueil à un seul bouton**, sous le pouce (à 75 % de la hauteur) : « Prendre le vent » la première fois, « Reprendre le vol » ensuite. « Nouvelle partie » et « Vol libre » sont des boutons discrets ; « Nouvelle partie » demande un second toucher avant d'effacer la partie.
@@ -105,7 +118,7 @@ npm run lint         # style
 npm test             # tests unitaires et parcours complets simulés
 npm run build        # version de production (dist/)
 npm run e2e          # parcours complet dans Chromium (après build), captures dans captures-e2e/
-npm run e2e:grille   # grille top 10 sur téléphone : accueil, 1 toucher, premier geste guidé < 10 s, cibles, contrastes
+npm run e2e:grille   # grille top 10 sur téléphone : accueil, 1 toucher, premier geste guidé < 10 s, cibles, contrastes, une seule couleur d'action
 ```
 
 Paramètres d'URL utiles :

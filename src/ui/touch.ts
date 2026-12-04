@@ -1,4 +1,4 @@
-/** Commandes tactiles : bâton flottant à gauche, boutons Élan et Décoller à droite. */
+/** Commandes tactiles : bâton flottant à gauche, cerfs-volants Élan et Décoller à droite. */
 import type { Input } from '../input/input';
 import { h, ICON } from './dom';
 
@@ -14,7 +14,9 @@ export class TouchControls {
     const zone = h('div', { class: 'stick-zone' });
     const boost = h('button', { class: 'tbtn boost', 'aria-label': 'Élan', html: `${ICON.wind}<span>Élan</span>` });
     this.takeoffBtn = h('button', { class: 'tbtn takeoff', 'aria-label': 'Décoller', html: `${ICON.up}<span>Décoller</span>` });
-    this.root = h('div', { class: 'touch' }, zone, this.base, h('div', { class: 'tbtns' }, this.takeoffBtn, boost));
+    // Chaque bouton est un cerf-volant dont la queue flotte au vent (la queue ne prend aucun toucher).
+    const kite = (b: HTMLElement) => h('div', { class: 'tkite' }, b, h('i', { class: 'tkite-queue', 'aria-hidden': 'true' }));
+    this.root = h('div', { class: 'touch' }, zone, this.base, h('div', { class: 'tbtns' }, kite(this.takeoffBtn), kite(boost)));
     parent.append(this.root);
 
     zone.addEventListener('pointerdown', (e) => {
@@ -54,7 +56,7 @@ export class TouchControls {
     this.input.stick = { x: dead(dx / R), y: dead(dy / R), active: true };
   }
 
-  setPerched(p: boolean): void { this.takeoffBtn.style.display = p ? '' : 'none'; }
+  setPerched(p: boolean): void { (this.takeoffBtn.parentElement ?? this.takeoffBtn).style.display = p ? '' : 'none'; }
 }
 
 export const isTouch = (): boolean => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
