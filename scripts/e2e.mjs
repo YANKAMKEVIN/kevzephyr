@@ -13,7 +13,7 @@ const { chromium, devices } = require('playwright');
 const OUT = process.env.OUT ?? 'captures-e2e';
 const SEED = process.env.SEED ?? '7';
 const SPEED = process.env.VITESSE ?? '30';
-const PORT = 4183;
+const PORT = Number(process.env.PORT ?? 4183);
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });

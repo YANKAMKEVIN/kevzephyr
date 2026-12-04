@@ -17,6 +17,15 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 - **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
+### Premiers pas (version 1.3.0)
+
+- **Accueil à un seul bouton**, sous le pouce (à 75 % de la hauteur) : « Prendre le vent » la première fois, « Reprendre le vol » ensuite. « Nouvelle partie » et « Vol libre » sont des boutons discrets ; « Nouvelle partie » demande un second toucher avant d'effacer la partie.
+- **Un seul toucher avant de voler** : « Prendre le vent » lance le vol ; le prologue défile en bandeau pendant le vol et se relit dans le carnet.
+- **Premier vol guidé** : une main fantôme touche « Décoller » (le bouton est éclairé, le reste assombri), puis montre le glisser du doigt qui fait virer. Elle ne prend aucun toucher et disparaît pour de bon après le premier virage (drapeau dans la sauvegarde, version 3).
+- **Fin de l'histoire** : un titre qui change d'une partie à l'autre, une phrase qui nomme ta performance, tes chiffres, puis la prochaine récompense (plumes, cairns, or aux couronnes), en file toutes les 0,3 s.
+- **Couronnes** : le résultat dit la médaille et la marche suivante (« Argent en 33,0 s. L'or est à 30,0 s. ») ; un parcours manqué dit pourquoi (posé en route, trop lent) et comment relancer.
+- **Lisibilité** : une seule couleur d'action, textes à 4,5:1 au moins (verre sombre sous les textes posés sur le ciel), cibles d'au moins 44 px, carte lisible sans les couleurs (carillon sonné coché, sanctuaire endormi en creux), mouvement réduit respecté.
+
 ### Commandes
 
 | | Clavier | Tactile | Manette |
@@ -96,6 +105,7 @@ npm run lint         # style
 npm test             # tests unitaires et parcours complets simulés
 npm run build        # version de production (dist/)
 npm run e2e          # parcours complet dans Chromium (après build), captures dans captures-e2e/
+npm run e2e:grille   # grille top 10 sur téléphone : accueil, 1 toucher, premier geste guidé < 10 s, cibles, contrastes
 ```
 
 Paramètres d'URL utiles :
@@ -108,7 +118,7 @@ Paramètres d'URL utiles :
 Le fichier `.github/workflows/ci.yml` fait trois étapes :
 
 1. vérifier les types, le style, les tests et la compilation ;
-2. faire jouer toute l'histoire au pilote automatique dans un vrai navigateur, puis tester la reprise de sauvegarde et l'interface tactile ;
+2. faire jouer toute l'histoire au pilote automatique dans un vrai navigateur, puis tester la reprise de sauvegarde et l'interface tactile, et passer la grille top 10 (`scripts/grille.mjs`) ;
 3. publier sur GitHub Pages.
 
 Si une étape échoue, rien n'est publié.

@@ -7,10 +7,9 @@ import type { Renderer } from '../render/renderer';
 import { REGIONS } from '../world/regions';
 import { regionCard } from '../ui/screens';
 import { buzz, HAPTICS } from '../core/haptics';
+import { courseFailLine, courseLine, courseTitle } from '../game/praise';
 
 export interface Feedback { hud: Hud; audio: Audio; renderer: Renderer; seen: Set<number>; onEnd: () => void; save: () => void }
-
-const MEDAL = { or: 'Or', argent: 'Argent', bronze: 'Bronze' } as const;
 
 export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
   const { hud, audio } = f;
@@ -69,10 +68,10 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
     case 'ring': audio.ring(); break;
     case 'course':
       if (e.medal) buzz(HAPTICS.medal);
-      hud.toast(`Couronnes : ${e.time.toFixed(1).replace('.', ',')} s${e.medal ? ` · ${MEDAL[e.medal]}` : ''}${e.best ? ' · record !' : ''}`, e.medal ? 'gold' : 'info', 4500);
+      hud.toast(courseLine(e, g.world.courses[e.region]), e.medal ? 'gold' : 'info', 4500, courseTitle(e));
       f.save();
       break;
-    case 'courseFail': hud.toast('Couronnes manquées : repasse par la première', 'info'); break;
+    case 'courseFail': hud.toast(courseFailLine(e.reason, g.world.courses[e.region]), 'info', 4500); break;
     case 'takeoff': break;
   }
 }

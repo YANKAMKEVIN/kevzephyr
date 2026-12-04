@@ -7,7 +7,7 @@ import { Game } from '../game/game';
 import { SOUFFLE_CAP } from '../game/game';
 import { REGIONS } from '../world/regions';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const KEY = 'kevzephyr.save';
 export const BACKUP_KEY = 'kevzephyr.save.secours';
 
@@ -27,6 +27,8 @@ export interface SaveData {
   stats: Record<string, number>;
   playSeconds: number;
   savedAt: number;
+  /** Premier vol guidé déjà fait : la main fantôme ne revient plus. */
+  guided: boolean;
 }
 
 interface Envelope { v: number; sum: string; data: string }
@@ -37,6 +39,8 @@ export interface KV { getItem(k: string): string | null; setItem(k: string, v: s
 export const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<string, unknown>> = {
   /** v1 → v2 : ajout des records de couronnes et des panoramas. */
   1: (d) => ({ ...d, courseBest: {}, vistas: [] }),
+  /** v2 → v3 : drapeau du premier vol guidé ; une partie existante sait déjà voler. */
+  2: (d) => ({ ...d, guided: true }),
 };
 
 export function snapshot(g: Game, playSeconds: number): SaveData {
@@ -48,7 +52,7 @@ export function snapshot(g: Game, playSeconds: number): SaveData {
     unlocked: [...g.unlocked], awake: [...g.awake], column: g.column, ended: g.ended,
     rung: [...g.rung], plumes: [...g.plumes], vistas: [...g.vistas],
     courseBest: Object.fromEntries(Object.entries(g.courseBest).map(([k, v]) => [String(k), v])),
-    stats: { ...g.stats }, playSeconds, savedAt: Date.now(),
+    stats: { ...g.stats }, playSeconds, savedAt: Date.now(), guided: g.guided,
   };
 }
 
@@ -97,6 +101,7 @@ export function validate(raw: unknown, counts = { bells: 24, plumes: 60 }): Save
     courseBest, stats,
     playSeconds: Math.max(0, num(d.playSeconds ?? 0, 'playSeconds')),
     savedAt: num(d.savedAt ?? 0, 'savedAt'),
+    guided: Boolean(d.guided),
   };
 }
 
@@ -157,6 +162,7 @@ export function restore(d: SaveData): Game {
   g.vistas = new Set(d.vistas);
   g.courseBest = Object.fromEntries(Object.entries(d.courseBest).map(([k, v]) => [Number(k), v]));
   Object.assign(g.stats, d.stats);
+  g.guided = d.guided;
   // Une sauvegarde prise en plein vol reprend posée au dernier perchoir (plus sûr).
   if (!g.glider.perched) Object.assign(g.glider, { ...d.lastPerch, perched: true });
   return g;

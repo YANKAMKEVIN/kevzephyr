@@ -10,6 +10,9 @@ import { Audio } from '../audio/audio';
 import { Renderer, type Quality } from '../render/renderer';
 import { Hud } from '../ui/hud';
 import { TouchControls, isTouch } from '../ui/touch';
+import { Coach } from '../ui/coach';
+import { guideStep, turnLearned, turnProgress, type GuideStep } from '../game/guide';
+import type { GameInput } from '../game/game';
 import { ui } from '../ui/dom';
 import { StoryBanner } from '../ui/recit';
 import { titleScreen, menuScreen, endScreen, clearScreens, regionCard, PROLOGUE, type MenuTab, type Options } from '../ui/screens';
@@ -40,6 +43,10 @@ export class App {
   readonly hud: Hud;
   readonly story: StoryBanner;
   readonly touch: TouchControls | null;
+  readonly coach: Coach;
+  /** Étape du premier vol guidé en cours (null : rien à montrer). */
+  guide: GuideStep = null;
+  private guideTurn = 0;
   private seen = new Set<number>();
   private sinceSave = 0;
   private wasBoosting = false;
@@ -48,6 +55,7 @@ export class App {
   private menu: HTMLElement | null = null;
   private botSpeed = 1;
   private v = new Vector3();
+  private drawn = false;
 
   constructor(canvas: HTMLCanvasElement, private params = new URLSearchParams(location.search)) {
     this.options = loadOptions(this.kv);
@@ -58,6 +66,8 @@ export class App {
     this.hud = new Hud(ui(), () => this.openMenu('carnet'), () => this.openMenu('carte'));
     this.story = new StoryBanner(ui());
     this.touch = isTouch() ? new TouchControls(ui(), this.input) : null;
+    this.coach = new Coach(ui());
+    document.body.classList.toggle('tactile', this.touch !== null);
     this.input.onKey = (code) => this.onKey(code);
     const wake = () => this.audio.start();
     addEventListener('pointerdown', wake, { once: true });
@@ -108,9 +118,13 @@ export class App {
   }
 
   newGame(): void {
+    // Le premier vol guidé déjà fait le reste, même quand on recommence l'histoire.
+    const guided = load(this.kv, this.counts())?.data.guided ?? false;
     clear(this.kv);
     this.free = false;
-    this.use(new Game(this.seedParam()), 0);
+    const g = new Game(this.seedParam());
+    g.guided = guided;
+    this.use(g, 0);
     clearScreens();
     this.fly();
     // Jeu direct : le prologue défile en bandeau pendant le vol, une fois le nom de la région effacé.
@@ -232,6 +246,7 @@ export class App {
 
   private frame(now: number): void {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    let input: GameInput | null = null;
     this.last = now;
     this.t += dt;
     const g = this.game;
@@ -243,7 +258,10 @@ export class App {
           g.step(this.bot.decide(g), step);
           left -= step;
         }
-      } else g.step(this.input.read(), dt);
+      } else {
+        input = this.input.read();
+        g.step(input, dt);
+      }
       this.playSeconds += dt * (this.bot ? this.botSpeed : 1);
       this.sinceSave += dt;
       for (const e of g.drain()) {
@@ -256,13 +274,35 @@ export class App {
     if (flying && s.boosting && !this.wasBoosting && !this.bot) buzz(HAPTICS.boost);
     this.wasBoosting = s.boosting;
     this.audio.update(dt, flying ? s.airspeed : 0, g.air.w - 0.9, flying, g.region);
-    this.renderer.render(dt, this.t);
+    // Titre et épilogue couvrent tout l'écran : la scène 3D n'est dessinée qu'une fois
+    // (shaders prêts pour le vol), puis plus du tout tant qu'ils sont là (batterie, démarrage rapide).
+    const covered = this.state === 'titre' || this.state === 'fin';
+    if (!covered || !this.drawn) { this.renderer.render(dt, this.t); this.drawn = true; }
     this.story.tick(dt, this.state === 'jeu');
     if (this.state === 'jeu' || this.state === 'pause') {
       this.hud.update(g, (x, y, z) => this.project(x, y, z), this.touch !== null);
       this.touch?.setPerched(s.perched);
     }
+    this.updateGuide(input, dt);
     requestAnimationFrame((n) => this.frame(n));
+  }
+
+  /** Premier vol guidé : étape à montrer, et fin du guidage après un vrai virage du joueur. */
+  private updateGuide(input: GameInput | null, dt: number): void {
+    const g = this.game;
+    const ctx = { done: g.guided, bot: this.bot !== null, free: this.free, playing: this.state === 'jeu', perched: g.glider.perched };
+    let step = guideStep(ctx);
+    if (input) {
+      this.guideTurn = turnProgress(this.guideTurn, step, input.turn, dt);
+      if (turnLearned(this.guideTurn)) {
+        g.guided = true;
+        this.guideTurn = 0;
+        step = null;
+        this.save();
+      }
+    }
+    this.guide = step;
+    this.coach.update(step, this.touch !== null, this.touch ? this.touch.takeoffBtn : this.hud.hint);
   }
 
   private project(x: number, y: number, z: number) {
