@@ -35,6 +35,16 @@ describe('identité : matière (papier d\'aquarelle, lavis)', () => {
     expect(allCss).not.toMatch(/url\(\s*['"]?https?:/);
   });
 
+  it('grandes surfaces du menu découpées en géométrie, sans masque d\'image (rendu logiciel des émulateurs)', () => {
+    for (const sel of ['.feuille', 'canvas.map']) {
+      const body = rule(allCss, sel);
+      expect(body, sel).toMatch(/clip-path: var\(--clip-feuille\)/);
+      expect(body, sel).not.toMatch(/mask:/);
+    }
+    expect(aquarelle).toMatch(/--clip-feuille: polygon\(/);
+    expect(aquarelle).toMatch(/--clip-lavis: polygon\(/);
+  });
+
   it('écran titre et fin sur la feuille de papier (plus d\'affiche plein écran sous un voile)', () => {
     const screens = read('src/ui/screens.ts');
     expect(screens).toMatch(/class: 'screen title papier'/);

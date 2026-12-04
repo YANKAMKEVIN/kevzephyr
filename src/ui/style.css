@@ -178,7 +178,7 @@ body:not(.en-vol) .coach, body.en-pause .coach { display: none; }
 .lore { font-family: var(--texte); font-style: italic; font-size: 15px; color: var(--ink); }
 .muted { color: var(--ink-soft); font-size: 15px; margin: 6px 0 0; }
 .map-wrap { display: grid; gap: 8px; }
-canvas.map { width: 100%; aspect-ratio: 4 / 3; max-height: 60vh; -webkit-mask: var(--bord-feuille) center / 100% 100% no-repeat; mask: var(--bord-feuille) center / 100% 100% no-repeat; }
+canvas.map { width: 100%; aspect-ratio: 4 / 3; max-height: 60vh; clip-path: var(--clip-feuille); }
 .legend { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 0; }
 .settings { display: grid; gap: 2px; padding-top: 6px; }
 .settings .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 4px; min-height: 52px; border-bottom: 1px dashed rgba(59, 74, 99, .22); font-weight: 500; }
