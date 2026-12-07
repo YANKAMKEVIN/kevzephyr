@@ -61,11 +61,12 @@ export class Flock {
     const idx: number[] = [];
     for (let i = 0; i < BIRDS; i++) { const o = i * 4; idx.push(o, o + 1, o + 2, o, o + 1, o + 3); }
     g.setIndex(idx);
-    this.mesh = new Mesh(g, new MeshBasicMaterial({ color: SLATE, side: DoubleSide, transparent: true, opacity: 0.88 }));
+    this.mesh = new Mesh(g, new MeshBasicMaterial({ color: SLATE, side: DoubleSide }));
     this.mesh.frustumCulled = false;
   }
 
   update(s: GliderState, dt: number, t: number, lite: boolean): void {
+    // Opaque et sans tri : une seule passe, quasi gratuite même sur un émulateur sans carte graphique.
     this.t = t;
     const goal = flockTarget(s, t);
     // Salut au carillon : la volée bat des ailes et monte d'un coup.
