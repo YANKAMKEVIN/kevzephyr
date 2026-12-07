@@ -128,6 +128,8 @@ const flying = await m.evaluate(() => !window.__kevzephyr.game.glider.perched);
 if (!flying) await fail('le bouton Décoller ne fait pas décoller');
 const feel = await m.evaluate(() => window.__kevzephyr.feel);
 if (!(feel.wind > 0.1)) await fail('pas de filets de vent en vol ' + JSON.stringify(feel));
+// La volée d'oiseaux accompagne le planeur dès le décollage (à moins de 60 m).
+if (!(feel.birds > 0 && feel.flockGap < 60)) await fail('la volée ne suit pas le planeur ' + JSON.stringify(feel));
 await shot(m, '12_mobile_vol');
 await closeSoon(mctx.close());
 await closeSoon(browser.close());

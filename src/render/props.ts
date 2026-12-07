@@ -40,6 +40,18 @@ function bellGeometry(): LatheGeometry {
 
 interface BellView { g: Group; bell: Mesh; halo: Sprite; swing: number; id: number; region: number }
 
+/** Durée de l'onde d'un carillon qui sonne (s). */
+export const CHIME_LIFE = 1.6;
+export const SPARKS = 36;
+/** Durée de la gerbe d'étincelles (s). */
+export const SPARK_LIFE = 1.4;
+/** Onde d'un carillon : échelle de l'anneau (1 au départ) et opacité, selon l'âge (s). Null une fois finie. */
+export function chimeWave(age: number): { scale: number; opacity: number } | null {
+  if (age < 0 || age >= CHIME_LIFE) return null;
+  const k = age / CHIME_LIFE;
+  return { scale: 1 + (1 - (1 - k) ** 3) * 9, opacity: (1 - k) ** 1.5 * 0.9 };
+}
+
 export class Props {
   readonly group = new Group();
   private bells: BellView[] = [];
@@ -55,6 +67,16 @@ export class Props {
   private eye: Group;
   private eyeMat: MeshBasicMaterial;
   private stone = new MeshLambertMaterial({ color: 0xd8cbb8, flatShading: true });
+  /** Ondes lumineuses des carillons qui viennent de sonner. */
+  private waves: { mesh: Mesh; born: number; halo: Sprite; base: number }[] = [];
+  private waveGeo = new TorusGeometry(5.2, 0.35, 6, 40);
+  private now = 0;
+  /** Gerbe d'étincelles devant le planeur quand un carillon sonne : on voit le son, même carillon passé. */
+  private sparks = new Group();
+  private sparkMat = new SpriteMaterial({ map: glowTexture(), color: 0xffc35a, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  private sparkPos = new Float32Array(SPARKS * 3);
+  private sparkVel = new Float32Array(SPARKS * 3);
+  private sparkBorn = -1;
 
   constructor(private game: Game) {
     const w = game.world;
@@ -199,10 +221,35 @@ export class Props {
     t1.rotation.x = t2.rotation.x = Math.PI / 2;
     this.eye.add(t1, t2, glow(0xc8f4ff, 160, 0.5));
     this.group.add(this.eye);
+    // Sprites plutôt que points : la taille des points est plafonnée sur certains téléphones.
+    for (let i = 0; i < SPARKS; i++) {
+      const sp = new Sprite(this.sparkMat);
+      sp.scale.setScalar(1.4 + (i % 5) * 0.35);
+      this.sparks.add(sp);
+    }
+    this.sparks.visible = false;
+    this.group.add(this.sparks);
   }
 
   update(t: number, dt: number): void {
     const g = this.game;
+    this.now = t;
+    this.updateSparks(t, dt);
+    for (const w of this.waves) {
+      const s = chimeWave(t - w.born);
+      w.mesh.visible = !!s;
+      if (!s) { w.halo.scale.setScalar(w.base); continue; }
+      w.mesh.scale.setScalar(s.scale);
+      (w.mesh.material as MeshBasicMaterial).opacity = s.opacity;
+      // Le halo du carillon s'embrase puis revient.
+      w.halo.scale.setScalar(w.base * (1 + s.opacity * 1.6));
+    }
+    this.waves = this.waves.filter((w) => {
+      if (t - w.born < CHIME_LIFE) return true;
+      w.mesh.parent?.remove(w.mesh);
+      (w.mesh.material as MeshBasicMaterial).dispose();
+      return false;
+    });
     for (const b of this.bells) {
       const rung = g.rung.has(b.id);
       b.g.visible = g.unlocked[b.region];
@@ -267,8 +314,49 @@ export class Props {
   /** Fait vibrer un carillon qui vient de sonner. */
   ring(id: number): void {
     const b = this.bells.find((x) => x.id === id);
-    if (b) b.swing = 1;
+    if (!b) return;
+    b.swing = 1;
+    this.burst();
+    // Une onde de lumière part du carillon, à plat puis vers toi : on voit le son s'étendre.
+    const mat = new MeshBasicMaterial({ color: REGIONS[b.region].palette.accent, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
+    for (const tilt of [Math.PI / 2, 0]) {
+      const m = new Mesh(this.waveGeo, tilt ? mat : mat.clone());
+      m.rotation.x = tilt;
+      m.position.y = 0.6;
+      b.g.add(m);
+      this.waves.push({ mesh: m, born: this.now + (tilt ? 0 : 0.15), halo: b.halo, base: 18 });
+    }
   }
+
+  private updateSparks(t: number, dt: number): void {
+    const age = t - this.sparkBorn;
+    this.sparks.visible = this.sparkBorn >= 0 && age < SPARK_LIFE;
+    if (!this.sparks.visible) return;
+    const P = this.sparkPos, V = this.sparkVel;
+    for (let i = 0; i < P.length; i++) {
+      P[i] += V[i] * dt;
+      V[i] *= 1 - dt * 1.6;
+    }
+    for (let i = 1; i < P.length; i += 3) V[i] -= 4 * dt;
+    this.sparkMat.opacity = (1 - age / SPARK_LIFE) ** 1.3;
+    this.sparks.children.forEach((sp, i) => sp.position.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+  }
+
+  /** Gerbe d'étincelles dorées qui jaillit autour du planeur. */
+  private burst(): void {
+    const s = this.game.glider;
+    const c = Math.cos(s.heading), sn = Math.sin(s.heading);
+    const x = s.x + c * 5, y = s.y + 2, z = s.z + sn * 5;
+    for (let i = 0; i < SPARKS; i++) {
+      const a = Math.random() * Math.PI * 2, e = Math.random() * 1.2 - 0.3, v = 9 + Math.random() * 11;
+      this.sparkPos.set([x, y, z], i * 3);
+      this.sparkVel.set([Math.cos(a) * Math.cos(e) * v + c * 6, Math.sin(e) * v + 3, Math.sin(a) * Math.cos(e) * v + sn * 6], i * 3);
+    }
+    this.sparkBorn = this.now;
+  }
+
+  /** Nombre d'ondes de carillon visibles (parcours automatisés). */
+  get chimeWaves(): number { return this.waves.length; }
 }
 
 export { Color };

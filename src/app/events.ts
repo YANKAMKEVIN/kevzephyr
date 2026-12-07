@@ -19,6 +19,7 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
       audio.bell(n);
       buzz(HAPTICS.bell);
       f.renderer.props.ring(e.id);
+      f.renderer.flock.salute();
       hud.toast(n === all.length
         ? (e.region < REGIONS.length - 1 ? 'Tous les carillons chantent : le sanctuaire t\'attend' : 'Les cinq carillons chantent…')
         : `Carillon ${n}/${all.length}`, n === all.length ? 'gold' : 'info');

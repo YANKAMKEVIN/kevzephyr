@@ -4,6 +4,7 @@
  */
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, WebGLRenderer } from 'three';
 import type { Game } from '../game/game';
+import { BIRDS, BIRDS_LITE, Flock } from './birds';
 import { ChaseCam } from './camera';
 import { CloudSea } from './clouds';
 import { GliderView } from './glider';
@@ -24,9 +25,14 @@ export class Renderer {
   private sky = new Sky();
   private clouds = new CloudSea();
   private wind = new WindStreaks();
+  readonly flock = new Flock();
   private wasBoosting = false;
   /** État des effets de vitesse, lu par les parcours automatisés. */
-  get feel(): { wind: number; kick: number; fov: number; lite: boolean } { return { wind: this.wind.intensity, kick: this.chase.kick, fov: this.chase.cam.fov, lite: this.lite }; }
+  get feel(): { wind: number; kick: number; fov: number; lite: boolean; birds: number; flockGap: number; chimes: number } {
+    const l = this.flock.lead, s = this.game?.glider;
+    const flockGap = s ? Math.hypot(l.x - s.x, l.y - s.y, l.z - s.z) : Infinity;
+    return { wind: this.wind.intensity, kick: this.chase.kick, fov: this.chase.cam.fov, lite: this.lite, birds: this.lite ? BIRDS_LITE : BIRDS, flockGap, chimes: this.props?.chimeWaves ?? 0 };
+  }
   private hemi = new HemisphereLight(0xffffff, 0x886677, 1.1);
   private sun = new DirectionalLight(0xffffff, 1.6);
   private amb = newAmbience();
@@ -42,7 +48,7 @@ export class Renderer {
     this.gl.setClearColor(0x88aacc);
     this.chase = new ChaseCam(innerWidth / innerHeight);
     this.scene.fog = this.fog;
-    this.scene.add(this.sky.mesh, this.clouds.mesh, this.hemi, this.sun, this.glider.group, ...this.glider.lines, this.wind.mesh);
+    this.scene.add(this.sky.mesh, this.clouds.mesh, this.hemi, this.sun, this.glider.group, ...this.glider.lines, this.wind.mesh, this.flock.mesh);
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -122,6 +128,7 @@ export class Renderer {
     this.sun.position.copy(this.sky.sunDir).multiplyScalar(500).add(cam);
     this.sun.target.position.copy(cam);
     this.sun.target.updateMatrixWorld();
+    this.flock.update(s, dt, t, this.lite);
     this.props.update(t, dt);
     this.gl.render(this.scene, this.chase.cam);
   }

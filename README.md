@@ -17,6 +17,14 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 - **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
+### Un ciel habité (version 1.5.0)
+
+- **Une volée d'oiseaux de mer** t'accompagne dès le décollage : un V d'ardoise qui glisse devant et au-dessus de toi, plane le plus souvent, bat des ailes quand tu prends de l'élan, et tourne au-dessus de l'île quand tu es posé (5 oiseaux au lieu de 11 sur un appareil à la peine).
+- **Un carillon qui sonne se voit** : une onde de lumière à la couleur de la région part du carillon et te rattrape, son halo s'embrase, une gerbe d'étincelles dorées jaillit autour du planeur, et la volée salue en battant des ailes et en montant d'un coup.
+- Code : `src/render/birds.ts` (placement en V, battements, suivi ; fonctions pures testées dans `tests/birds.test.ts`), onde et étincelles dans `src/render/props.ts`. Le parcours e2e vérifie que la volée suit le planeur en vol.
+
+![Avant, après : la volée en V, puis l'onde dorée d'un carillon](docs/captures/vol-avant-apres.webp)
+
 ### Identité « cerf-volant et aquarelle » (version 1.4.0)
 
 L'interface est faite de ce dont parle le jeu : le vent, le papier, le tissu.
