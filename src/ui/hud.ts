@@ -4,6 +4,8 @@
  * de petits cerfs-volants en losange.
  */
 import type { Game } from '../game/game';
+import { SOUFFLE_CAP } from '../game/game';
+import { ENVOL_PLUME_MS, pointEnvol, progresSouffle } from '../core/envol';
 import { REGIONS } from '../world/regions';
 import { h, ICON, fmtDist } from './dom';
 
@@ -14,6 +16,9 @@ export class Hud {
   private region = h('div', { class: 'hud-region' });
   private bells = h('div', { class: 'hud-chip' });
   private plumes = h('div', { class: 'hud-chip' });
+  /** Dix crans : les plumes qui manquent avant que le souffle grandisse. */
+  private jauge = h('div', { class: 'plume-jauge', 'aria-hidden': 'true' }, ...Array.from({ length: 10 }, () => h('i')));
+  private jaugeVue = -1;
   private alt = h('b');
   private vario = h('div', { class: 'vario-bar' }, h('i'));
   private varioTxt = h('span');
@@ -30,7 +35,7 @@ export class Hud {
     const pauseBtn = h('button', { class: 'btn-losange', 'aria-label': 'Pause', html: ICON.pause, onclick: () => this.onPause() });
     const mapBtn = h('button', { class: 'btn-losange', 'aria-label': 'Carte', html: ICON.map, onclick: () => this.onMap() });
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'hud-tl' }, this.region, h('div', { class: 'hud-chips' }, this.bells, this.plumes)),
+      h('div', { class: 'hud-tl' }, this.region, h('div', { class: 'hud-chips' }, this.bells, h('div', { class: 'plume-bloc' }, this.plumes, this.jauge))),
       h('div', { class: 'hud-tr' },
         h('div', { class: 'gauge' }, h('div', { class: 'gauge-alt' }, this.alt, h('small', {}, 'm')), this.vario, h('div', { class: 'gauge-sub' }, this.varioTxt, this.speed)),
         h('div', { class: 'hud-btns' }, mapBtn, pauseBtn)),
@@ -46,6 +51,46 @@ export class Hud {
     setTimeout(() => t.classList.add('out'), ms);
     setTimeout(() => t.remove(), ms + 700);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+  }
+
+  /**
+   * Une plume ramassée s'envole de l'écran (x, y) jusqu'à son compteur, qui s'illumine à l'arrivée
+   * avec un « +1 ». En mouvement réduit, seul le compteur réagit.
+   */
+  envolPlume(x: number, y: number, reduit: boolean): void {
+    const cible = this.plumes.querySelector('svg')?.getBoundingClientRect();
+    const arrive = () => {
+      this.plumes.classList.remove('gagne');
+      void this.plumes.offsetWidth;
+      this.plumes.classList.add('gagne');
+      const plus = h('span', { class: 'plume-plus' }, '+1');
+      this.plumes.append(plus);
+      setTimeout(() => plus.remove(), 900);
+    };
+    if (reduit || !cible || typeof Element.prototype.animate !== 'function') { arrive(); return; }
+    const vers = { x: cible.left + cible.width / 2, y: cible.top + cible.height / 2 };
+    const de = { x: Math.max(30, Math.min(innerWidth - 30, x)), y: Math.max(80, Math.min(innerHeight - 40, y)) };
+    // Éclat là où la plume est prise, puis la plume et sa traînée de lumière jusqu'au compteur.
+    const eclat = h('div', { class: 'plume-eclat' });
+    eclat.style.transform = `translate(${de.x}px, ${de.y}px)`;
+    this.root.append(eclat);
+    eclat.animate([{ transform: `translate(${de.x}px, ${de.y}px) scale(.3)`, opacity: 1 }, { transform: `translate(${de.x}px, ${de.y}px) scale(2.4)`, opacity: 0 }],
+      { duration: 480, easing: 'ease-out', fill: 'forwards' }).onfinish = () => eclat.remove();
+    const frames = Array.from({ length: 13 }, (_, i) => {
+      const p = pointEnvol(de, vers, i / 12);
+      return { transform: `translate(${p.x}px, ${p.y}px) rotate(${p.angle}deg) scale(${p.echelle})`, opacity: i === 12 ? 0.4 : 1 };
+    });
+    for (let k = 3; k >= 1; k--) {
+      const trace = h('div', { class: 'plume-trace' });
+      trace.style.opacity = '0';
+      this.root.append(trace);
+      trace.animate(frames.map((f) => ({ ...f, opacity: (f.opacity * (4 - k)) / 5 })), { duration: ENVOL_PLUME_MS, delay: k * 45, easing: 'linear', fill: 'both' })
+        .onfinish = () => trace.remove();
+    }
+    const el = h('div', { class: 'plume-vol', html: ICON.feather });
+    this.root.append(el);
+    const anim = el.animate(frames, { duration: ENVOL_PLUME_MS, easing: 'linear', fill: 'forwards' });
+    anim.onfinish = () => { el.remove(); arrive(); };
   }
 
   /** Compteur : réécrit seulement quand il change, avec un petit rebond. */
@@ -67,6 +112,13 @@ export class Hud {
     const rb = g.regionBells(f), done = rb.filter((id) => g.rung.has(id)).length;
     this.chip(this.bells, ICON.bell, `${done}/${rb.length}`);
     this.chip(this.plumes, ICON.feather, `${g.plumes.size}/${g.world.plumes.length}`);
+    const pr = progresSouffle(g.plumes.size, s.souffleMax, SOUFFLE_CAP);
+    const cle = pr.plein ? 99 : pr.fait;
+    if (cle !== this.jaugeVue) {
+      this.jaugeVue = cle;
+      [...this.jauge.children].forEach((c, i) => c.classList.toggle('on', i < pr.fait));
+      this.jauge.classList.toggle('plein', pr.plein);
+    }
     this.alt.textContent = String(Math.max(0, Math.round(s.y)));
     const vz = s.perched ? 0 : Math.max(-6, Math.min(6, g.air.w - 0.9));
     const bar = this.vario.firstElementChild as HTMLElement;

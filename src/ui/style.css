@@ -122,6 +122,22 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 .toast small { display: block; font-weight: 400; color: var(--ink); margin-top: 2px; font-size: 14px; }
 @keyframes pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
 .hud-chip.bump { animation: pop .38s cubic-bezier(.2, .9, .3, 1.35); }
+/* Plumes : chaque plume ramassée vole jusqu'au compteur ; dix crans comptent vers le prochain souffle. */
+.plume-bloc { display: grid; gap: 3px; justify-items: start; }
+.plume-jauge { display: flex; gap: 2px; padding-left: 22px; }
+.plume-jauge i { width: 7px; height: 4px; border-radius: 2px; background: rgba(59, 74, 99, .16); transition: background-color .3s; }
+.plume-jauge i.on { background: #D9932B; }
+.plume-jauge.plein i { background: var(--ciel); }
+.hud-chip { position: relative; }
+.hud-chip.gagne { animation: plume-gagne .5s cubic-bezier(.2, .9, .3, 1.35); }
+.hud-chip.gagne svg { color: #D9932B; }
+@keyframes plume-gagne { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: none; } }
+.plume-plus { position: absolute; left: 100%; top: -2px; margin-left: 4px; font-weight: 700; font-size: 15px; color: #C9791C; animation: plume-plus .9s ease-out both; white-space: nowrap; }
+@keyframes plume-plus { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 25% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-14px); } }
+.plume-vol { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; color: #E09A2C; background: radial-gradient(circle, rgba(255, 236, 190, .95) 0 30%, rgba(255, 214, 140, .45) 45%, transparent 70%); border-radius: 50%; will-change: transform; }
+.plume-vol svg { width: 28px; height: 28px; stroke-width: 2.6; }
+.plume-trace { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 228, 160, .95) 0 25%, rgba(255, 200, 110, .4) 50%, transparent 72%); will-change: transform; }
+.plume-eclat { position: absolute; left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid rgba(255, 214, 130, .95); box-shadow: 0 0 14px rgba(255, 214, 130, .8); will-change: transform; }
 .toast.gold { background-color: var(--corail-lavis); }
 .toast.big { font-family: var(--titre); font-size: clamp(21px, 3vw, 27px); padding: 14px 28px 16px; }
 .toast.out { opacity: 0; transform: translateY(-10px); }
