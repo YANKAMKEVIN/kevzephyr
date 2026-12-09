@@ -131,6 +131,19 @@ if (!(feel.wind > 0.1)) await fail('pas de filets de vent en vol ' + JSON.string
 // La volée d'oiseaux accompagne le planeur dès le décollage (à moins de 60 m).
 if (!(feel.birds > 0 && feel.flockGap < 60)) await fail('la volée ne suit pas le planeur ' + JSON.stringify(feel));
 await shot(m, '12_mobile_vol');
+// Une plume ramassée vole jusqu'à son compteur, qui s'illumine (+1) ; la jauge du souffle avance d'un cran.
+const plume0 = await m.evaluate(() => {
+  const g = window.__kevzephyr.game, s = g.glider;
+  const p = g.world.plumes.find((q) => g.unlocked[q.region] && !g.plumes.has(q.id));
+  p.x = s.x + s.vx * 0.5; p.y = s.y + s.vy * 0.5; p.z = s.z + s.vz * 0.5;
+  return g.plumes.size;
+});
+await m.waitForFunction((n) => window.__kevzephyr.game.plumes.size > n, plume0, { timeout: 15000, polling: 10 }).catch(() => fail('plume placée sur la trajectoire non ramassée'));
+await m.waitForSelector('.plume-vol', { timeout: 3000 }).catch(() => fail('la plume ramassée ne vole pas jusqu\'au compteur'));
+await m.waitForSelector('.hud-chip.gagne .plume-plus', { timeout: 5000 }).catch(() => fail('le compteur de plumes ne s\'illumine pas'));
+const crans = await m.evaluate(() => document.querySelectorAll('.plume-jauge i.on').length);
+if (crans !== (plume0 + 1) % 10) await fail(`jauge du souffle : ${crans} crans pour ${plume0 + 1} plume(s)`);
+await m.waitForFunction(() => !document.querySelector('.plume-vol'), null, { timeout: 5000 }).catch(() => fail('la plume reste à l\'écran'));
 await closeSoon(mctx.close());
 await closeSoon(browser.close());
 server.kill();

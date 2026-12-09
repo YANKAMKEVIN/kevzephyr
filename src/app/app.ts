@@ -265,7 +265,7 @@ export class App {
       this.playSeconds += dt * (this.bot ? this.botSpeed : 1);
       this.sinceSave += dt;
       for (const e of g.drain()) {
-        handleEvent(g, e, { hud: this.hud, audio: this.audio, renderer: this.renderer, seen: this.seen, onEnd: () => this.finish(), save: () => this.save() });
+        handleEvent(g, e, { hud: this.hud, audio: this.audio, renderer: this.renderer, seen: this.seen, onEnd: () => this.finish(), save: () => this.save(), project: (x, y, z) => this.project(x, y, z) });
       }
       if (this.sinceSave > AUTOSAVE_EVERY) this.save();
     }

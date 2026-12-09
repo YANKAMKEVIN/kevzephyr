@@ -17,6 +17,13 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 - **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
+### Chaque plume compte (version 1.6.0)
+
+- **La plume s'envole jusqu'au compteur** : un éclat de lumière là où on la prend, puis la plume tourne en arc
+  avec sa traînée dorée jusqu'à son icône, qui s'illumine avec un « +1 » (`src/core/envol.ts`, `Hud.envolPlume`).
+- **La jauge du souffle** : dix crans sous le compteur montrent les plumes qui manquent avant que le souffle grandisse.
+- Petite vibration à chaque plume. En mouvement réduit, seul le compteur réagit.
+
 ### Un ciel habité (version 1.5.0)
 
 - **Une volée d'oiseaux de mer** t'accompagne dès le décollage : un V d'ardoise qui glisse devant et au-dessus de toi, plane le plus souvent, bat des ailes quand tu prends de l'élan, et tourne au-dessus de l'île quand tu es posé (5 oiseaux au lieu de 11 sur un appareil à la peine).

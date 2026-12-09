@@ -9,7 +9,11 @@ import { regionCard } from '../ui/screens';
 import { buzz, HAPTICS } from '../core/haptics';
 import { courseFailLine, courseLine, courseTitle } from '../game/praise';
 
-export interface Feedback { hud: Hud; audio: Audio; renderer: Renderer; seen: Set<number>; onEnd: () => void; save: () => void }
+export interface Feedback {
+  hud: Hud; audio: Audio; renderer: Renderer; seen: Set<number>; onEnd: () => void; save: () => void;
+  /** Position à l'écran d'un point du monde (pour faire voler une plume jusqu'au compteur). */
+  project?: (x: number, y: number, z: number) => { x: number; y: number; behind: boolean };
+}
 
 export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
   const { hud, audio } = f;
@@ -26,10 +30,15 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
       f.save();
       break;
     }
-    case 'plume':
+    case 'plume': {
       audio.plume();
-      if (e.total % 10 !== 0) hud.toast(`Plume ${e.total}/${g.world.plumes.length}`, 'info', 1800);
+      buzz(HAPTICS.plume);
+      const s = g.glider;
+      const p = f.project?.(s.x, s.y, s.z);
+      const ecran = p && !p.behind ? p : { x: innerWidth / 2, y: innerHeight * 0.6 };
+      hud.envolPlume(ecran.x, ecran.y, matchMedia('(prefers-reduced-motion: reduce)').matches);
       break;
+    }
     case 'souffle':
       buzz(HAPTICS.souffle);
       hud.toast(`Ton souffle grandit (${e.max.toFixed(2).replace('.', ',')})`, 'gold');

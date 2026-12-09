@@ -10,6 +10,7 @@ export const HAPTICS = {
   bump: 40,
   souffle: [18, 50, 18],
   medal: [20, 60, 40],
+  plume: 8,
 } as const satisfies Record<string, number | readonly number[]>;
 
 let enabled = true;
