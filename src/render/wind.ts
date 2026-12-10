@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { clamp } from '../core/math';
 import type { GliderState } from '../flight/glider';
+import { rafale } from './envol';
 
 export const STREAKS = 48;
 
@@ -70,9 +71,9 @@ export class WindStreaks {
    * active : en vol, caméra de poursuite. lite : appareil à la peine (qualité économie ou résolution
    * déjà abaissée) ; l'intensité continue d'être calculée mais les filets ne sont pas dessinés.
    */
-  update(s: GliderState, camera: Camera, dt: number, t: number, active: boolean, lite = false): void {
+  update(s: GliderState, camera: Camera, dt: number, t: number, active: boolean, lite = false, gust = 0): void {
     const cam = camera.position;
-    const target = active ? windIntensity(s.airspeed, s.vy, s.boosting) : 0;
+    const target = active ? rafale(windIntensity(s.airspeed, s.vy, s.boosting), gust) : 0;
     this.level += (target - this.level) * Math.min(1, dt * (target > this.level ? 6 : 2.5));
     this.mesh.visible = this.level > 0.01 && !lite;
     if (!this.mesh.visible) return;

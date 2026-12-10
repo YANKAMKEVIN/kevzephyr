@@ -3,6 +3,7 @@
  * Tout est posé sur des lavis de papier (textes lisibles sur n'importe quel ciel) ; les boutons sont
  * de petits cerfs-volants en losange.
  */
+import { ENVOL_DUREE } from '../render/envol';
 import type { Game } from '../game/game';
 import { SOUFFLE_CAP } from '../game/game';
 import { ENVOL_PLUME_MS, pointEnvol, progresSouffle } from '../core/envol';
@@ -10,6 +11,19 @@ import { REGIONS } from '../world/regions';
 import { h, ICON, fmtDist } from './dom';
 
 export type Project = (x: number, y: number, z: number) => { x: number; y: number; behind: boolean };
+
+/** Traits de vitesse de l'envol : 28 segments qui partent des bords vers le centre, en SVG léger. */
+function traitsDeVitesse(): string {
+  const n = 28;
+  let lines = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 3) * 0.05;
+    const r0 = 62 + (i % 4) * 7, r1 = 150;
+    const c = Math.cos(a), sn = Math.sin(a);
+    lines += `<line x1="${(c * r0).toFixed(1)}" y1="${(sn * r0).toFixed(1)}" x2="${(c * r1).toFixed(1)}" y2="${(sn * r1).toFixed(1)}" stroke-width="${1.5 + (i % 3)}" opacity="${(0.55 + (i % 3) * 0.15).toFixed(2)}"/>`;
+  }
+  return `<svg viewBox="-100 -100 200 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${lines}</svg>`;
+}
 
 export class Hud {
   readonly root: HTMLElement;
@@ -29,6 +43,9 @@ export class Hud {
   readonly hint = h('div', { class: 'hud-hint' });
   private timer = h('div', { class: 'hud-timer' });
   readonly fade = h('div', { class: 'fade' });
+  /** Rafale de l'envol : traits de vitesse qui jaillissent du centre de l'écran. */
+  readonly rafaleEl = h('div', { class: 'rafale', 'aria-hidden': 'true', html: traitsDeVitesse() });
+  rafales = 0;
   private lastKind = '';
 
   constructor(parent: HTMLElement, private onPause: () => void, private onMap: () => void) {
@@ -40,7 +57,7 @@ export class Hud {
         h('div', { class: 'gauge' }, h('div', { class: 'gauge-alt' }, this.alt, h('small', {}, 'm')), this.vario, h('div', { class: 'gauge-sub' }, this.varioTxt, this.speed)),
         h('div', { class: 'hud-btns' }, mapBtn, pauseBtn)),
       h('div', { class: 'hud-bottom' }, h('div', { class: 'souffle-wrap' }, h('span', { class: 'souffle-ic', html: ICON.wind }), this.souffle), this.hint),
-      this.timer, this.marker, this.toasts, this.fade);
+      this.rafaleEl, this.timer, this.marker, this.toasts, this.fade);
     parent.append(this.root);
   }
 
@@ -51,6 +68,15 @@ export class Hud {
     setTimeout(() => t.classList.add('out'), ms);
     setTimeout(() => t.remove(), ms + 700);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+  }
+
+  /** L'envol : une rafale de traits de vitesse traverse l'écran (coupée en mouvement réduit). */
+  rafale(reduit: boolean): void {
+    this.rafales++;
+    if (reduit || typeof Element.prototype.animate !== 'function') return;
+    this.rafaleEl.getAnimations().forEach((a) => a.cancel());
+    // Opacité seule : pas de transformation ni de masque, pour rester léger sans GPU (émulateur Android).
+    this.rafaleEl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: ENVOL_DUREE * 650, easing: 'ease-out' });
   }
 
   /**

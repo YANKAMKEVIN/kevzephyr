@@ -123,7 +123,16 @@ if (!touchOk) await fail('commandes tactiles absentes');
 await m.waitForTimeout(1500);
 await shot(m, '11_mobile_nid');
 await m.tap('.tbtn.takeoff');
-await m.waitForTimeout(2500);
+// L'envol : dans la seconde, la caméra s'ouvre et une rafale de vent passe, puis tout retombe.
+await m.waitForTimeout(350);
+const envol = await m.evaluate(() => window.__kevzephyr.feel);
+// Seuils tolérants : sur un runner lent, l'intensité du vent (lissée) monte moins vite. Le vent de
+// croisière au décollage reste sous 0,2 et le champ de vision à 60° hors envol.
+if (!(envol.envols === 1 && envol.envol > 0.2 && envol.wind > 0.25 && envol.fov > 62)) await fail("pas d'envol au décollage " + JSON.stringify(envol));
+if ((await m.evaluate(() => window.__kevzephyr.rafales)) !== 1) await fail("pas de rafale à l'écran au décollage");
+await shot(m, '11b_mobile_envol');
+await m.waitForTimeout(2150);
+if (!((await m.evaluate(() => window.__kevzephyr.feel.envol)) === 0)) await fail("l'envol ne retombe pas");
 const flying = await m.evaluate(() => !window.__kevzephyr.game.glider.perched);
 if (!flying) await fail('le bouton Décoller ne fait pas décoller');
 const feel = await m.evaluate(() => window.__kevzephyr.feel);

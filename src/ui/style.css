@@ -141,6 +141,9 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 .toast.gold { background-color: var(--corail-lavis); }
 .toast.big { font-family: var(--titre); font-size: clamp(21px, 3vw, 27px); padding: 14px 28px 16px; }
 .toast.out { opacity: 0; transform: translateY(-10px); }
+.rafale { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.rafale svg { width: 100%; height: 100%; display: block; }
+.rafale line { stroke: #fffaf0; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .fade { position: absolute; inset: 0; background: var(--papier); opacity: 0; transition: opacity .6s; pointer-events: none; }
 .fade.on { opacity: 1; }
 

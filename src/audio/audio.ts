@@ -2,6 +2,8 @@
  * Son procédural (Web Audio) : souffle du vent selon la vitesse, bips du variomètre
  * quand on monte, carillons, plumes, sanctuaires, nappe musicale par région.
  */
+import { ARPEGE_ENVOL } from '../render/envol';
+
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16];
 const ROOTS = [57, 62, 60, 55, 53, 50];
 const midi = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
@@ -78,6 +80,21 @@ export class Audio {
   shrine(): void { [0, 7, 12, 16, 19, 24].forEach((n, i) => this.tone(midi(ROOTS[this.region] + n), 5, 'sine', 0.09, i * 0.18)); }
   bump(): void { this.tone(90, 0.25, 'triangle', 0.15); }
   land(): void { this.tone(220, 0.2, 'sine', 0.06); this.tone(330, 0.3, 'sine', 0.04, 0.05); }
+  /** Envol : un souffle qui monte, puis l'arpège de la région. */
+  envol(): void {
+    const c = this.ctx;
+    if (c) {
+      const len = Math.floor(c.sampleRate * 1.1), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(300, c.currentTime); f.frequency.exponentialRampToValueAtTime(2400, c.currentTime + 0.9);
+      const gn = c.createGain(); gn.gain.setValueAtTime(0.0001, c.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.16, c.currentTime + 0.25); gn.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.05);
+      src.connect(f); f.connect(gn); gn.connect(this.fx); src.start(); src.stop(c.currentTime + 1.1);
+    }
+    ARPEGE_ENVOL.forEach((n, i) => this.tone(midi(ROOTS[this.region] + 12 + n), 0.9, 'triangle', 0.05, 0.12 + i * 0.07));
+  }
   ring(): void { this.tone(midi(84), 0.3, 'sine', 0.07); }
 
   update(dt: number, airspeed: number, climb: number, flying: boolean, region: number): void {

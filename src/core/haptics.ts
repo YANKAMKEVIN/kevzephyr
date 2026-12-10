@@ -11,6 +11,7 @@ export const HAPTICS = {
   souffle: [18, 50, 18],
   medal: [20, 60, 40],
   plume: 8,
+  envol: [10, 40, 26],
 } as const satisfies Record<string, number | readonly number[]>;
 
 let enabled = true;
@@ -19,7 +20,9 @@ export const setHaptics = (on: boolean): void => { enabled = on; };
 /** Lance une vibration ; renvoie false si elle n'a pas pu l'être (désactivée ou non prise en charge). */
 export function buzz(pattern: number | readonly number[]): boolean {
   if (!enabled) return false;
-  const nav = (globalThis as { navigator?: { vibrate?: (p: number | number[]) => boolean } }).navigator;
+  const nav = (globalThis as { navigator?: { vibrate?: (p: number | number[]) => boolean; userActivation?: { hasBeenActive: boolean } } }).navigator;
   if (!nav || typeof nav.vibrate !== 'function') return false;
+  // Avant tout geste de l'utilisateur, le navigateur refuse (et le signale) : on ne tente pas.
+  if (nav.userActivation && !nav.userActivation.hasBeenActive) return false;
   try { return nav.vibrate(typeof pattern === 'number' ? pattern : [...pattern]); } catch { return false; }
 }

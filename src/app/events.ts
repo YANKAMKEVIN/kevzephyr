@@ -82,6 +82,6 @@ export function handleEvent(g: Game, e: GameEvent, f: Feedback): void {
       f.save();
       break;
     case 'courseFail': hud.toast(courseFailLine(e.reason, g.world.courses[e.region]), 'info', 4500); break;
-    case 'takeoff': break;
+    case 'takeoff': audio.envol(); buzz(HAPTICS.envol); hud.rafale(matchMedia('(prefers-reduced-motion: reduce)').matches || f.renderer.lite); break;
   }
 }
