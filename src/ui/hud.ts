@@ -12,6 +12,19 @@ import { h, ICON, fmtDist } from './dom';
 
 export type Project = (x: number, y: number, z: number) => { x: number; y: number; behind: boolean };
 
+/** Traits de vitesse de l'envol : 28 segments qui partent des bords vers le centre, en SVG léger. */
+function traitsDeVitesse(): string {
+  const n = 28;
+  let lines = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 3) * 0.05;
+    const r0 = 62 + (i % 4) * 7, r1 = 150;
+    const c = Math.cos(a), sn = Math.sin(a);
+    lines += `<line x1="${(c * r0).toFixed(1)}" y1="${(sn * r0).toFixed(1)}" x2="${(c * r1).toFixed(1)}" y2="${(sn * r1).toFixed(1)}" stroke-width="${1.5 + (i % 3)}" opacity="${(0.55 + (i % 3) * 0.15).toFixed(2)}"/>`;
+  }
+  return `<svg viewBox="-100 -100 200 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${lines}</svg>`;
+}
+
 export class Hud {
   readonly root: HTMLElement;
   private region = h('div', { class: 'hud-region' });
@@ -31,7 +44,7 @@ export class Hud {
   private timer = h('div', { class: 'hud-timer' });
   readonly fade = h('div', { class: 'fade' });
   /** Rafale de l'envol : traits de vitesse qui jaillissent du centre de l'écran. */
-  readonly rafaleEl = h('div', { class: 'rafale', 'aria-hidden': 'true' });
+  readonly rafaleEl = h('div', { class: 'rafale', 'aria-hidden': 'true', html: traitsDeVitesse() });
   rafales = 0;
   private lastKind = '';
 
@@ -62,14 +75,8 @@ export class Hud {
     this.rafales++;
     if (reduit || typeof Element.prototype.animate !== 'function') return;
     this.rafaleEl.getAnimations().forEach((a) => a.cancel());
-    this.rafaleEl.animate(
-      [
-        { opacity: 0, transform: 'scale(1.35)' },
-        { opacity: 0.95, transform: 'scale(1.12)', offset: 0.18 },
-        { opacity: 0, transform: 'scale(1)' },
-      ],
-      { duration: ENVOL_DUREE * 700, easing: 'cubic-bezier(.2,.7,.3,1)' },
-    );
+    // Opacité seule : pas de transformation ni de masque, pour rester léger sans GPU (émulateur Android).
+    this.rafaleEl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: ENVOL_DUREE * 650, easing: 'ease-out' });
   }
 
   /**
