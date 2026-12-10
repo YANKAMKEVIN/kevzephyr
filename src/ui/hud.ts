@@ -3,6 +3,7 @@
  * Tout est posé sur des lavis de papier (textes lisibles sur n'importe quel ciel) ; les boutons sont
  * de petits cerfs-volants en losange.
  */
+import { ENVOL_DUREE } from '../render/envol';
 import type { Game } from '../game/game';
 import { SOUFFLE_CAP } from '../game/game';
 import { ENVOL_PLUME_MS, pointEnvol, progresSouffle } from '../core/envol';
@@ -29,6 +30,9 @@ export class Hud {
   readonly hint = h('div', { class: 'hud-hint' });
   private timer = h('div', { class: 'hud-timer' });
   readonly fade = h('div', { class: 'fade' });
+  /** Rafale de l'envol : traits de vitesse qui jaillissent du centre de l'écran. */
+  readonly rafaleEl = h('div', { class: 'rafale', 'aria-hidden': 'true' });
+  rafales = 0;
   private lastKind = '';
 
   constructor(parent: HTMLElement, private onPause: () => void, private onMap: () => void) {
@@ -40,7 +44,7 @@ export class Hud {
         h('div', { class: 'gauge' }, h('div', { class: 'gauge-alt' }, this.alt, h('small', {}, 'm')), this.vario, h('div', { class: 'gauge-sub' }, this.varioTxt, this.speed)),
         h('div', { class: 'hud-btns' }, mapBtn, pauseBtn)),
       h('div', { class: 'hud-bottom' }, h('div', { class: 'souffle-wrap' }, h('span', { class: 'souffle-ic', html: ICON.wind }), this.souffle), this.hint),
-      this.timer, this.marker, this.toasts, this.fade);
+      this.rafaleEl, this.timer, this.marker, this.toasts, this.fade);
     parent.append(this.root);
   }
 
@@ -51,6 +55,21 @@ export class Hud {
     setTimeout(() => t.classList.add('out'), ms);
     setTimeout(() => t.remove(), ms + 700);
     while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+  }
+
+  /** L'envol : une rafale de traits de vitesse traverse l'écran (coupée en mouvement réduit). */
+  rafale(reduit: boolean): void {
+    this.rafales++;
+    if (reduit || typeof Element.prototype.animate !== 'function') return;
+    this.rafaleEl.getAnimations().forEach((a) => a.cancel());
+    this.rafaleEl.animate(
+      [
+        { opacity: 0, transform: 'scale(1.35)' },
+        { opacity: 0.95, transform: 'scale(1.12)', offset: 0.18 },
+        { opacity: 0, transform: 'scale(1)' },
+      ],
+      { duration: ENVOL_DUREE * 700, easing: 'cubic-bezier(.2,.7,.3,1)' },
+    );
   }
 
   /**

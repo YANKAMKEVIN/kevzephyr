@@ -141,6 +141,14 @@ svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-widt
 .toast.gold { background-color: var(--corail-lavis); }
 .toast.big { font-family: var(--titre); font-size: clamp(21px, 3vw, 27px); padding: 14px 28px 16px; }
 .toast.out { opacity: 0; transform: translateY(-10px); }
+.rafale {
+  position: absolute; inset: -10%; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(closest-side, rgba(255, 244, 228, 0) 46%, rgba(255, 244, 228, 0.35) 100%),
+    repeating-conic-gradient(from 3deg, rgba(255, 250, 240, 0.95) 0deg 1.1deg, transparent 1.1deg 6deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 34%, #000 72%);
+  mask-image: radial-gradient(closest-side, transparent 34%, #000 72%);
+}
 .fade { position: absolute; inset: 0; background: var(--papier); opacity: 0; transition: opacity .6s; pointer-events: none; }
 .fade.on { opacity: 1; }
 

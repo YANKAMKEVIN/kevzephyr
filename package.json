@@ -1,7 +1,7 @@
 {
   "name": "kevzephyr",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "description": "KEVZÉPHYR — vol contemplatif en planeur à travers un archipel suspendu",
   "scripts": {

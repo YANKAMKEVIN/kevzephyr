@@ -17,6 +17,19 @@ Un jeu de vol contemplatif. Aux commandes d'un planeur de toile, tu explores un 
 - **Sensation de vol** : filets de vent qui s'allongent avec la vitesse, coup d'élan qui élargit le champ de vision, rubans de toile aux ailes, vibrations sur téléphone (carillons, sanctuaires, posés, élan ; désactivables dans les réglages).
 - Le **vol libre** (une fois une partie commencée) ouvre tout le ciel, sans objectif.
 
+### L'envol (version 1.7.0)
+
+Quitter le perchoir devient un moment, comme dans les jeux de vol qu'on retient :
+
+- la caméra part d'en dessous, recule et s'élève derrière le planeur, et le champ de vision s'ouvre (`src/render/envol.ts`) ;
+- une rafale de filets de vent passe autour du planeur, et des traits de vitesse jaillissent des bords de l'écran ;
+- un souffle monte, suivi de l'arpège de la région, et le téléphone vibre brièvement ;
+- en mouvement réduit, seul le champ de vision s'ouvre un peu : la caméra ne bouge pas et les traits ne s'affichent pas.
+
+Correctif au passage : aucune vibration n'est tentée avant le premier geste du joueur (le navigateur la refusait et le signalait).
+
+![Avant / après : l'envol](docs/captures/envol-avant-apres.webp)
+
 ### Chaque plume compte (version 1.6.0)
 
 - **La plume s'envole jusqu'au compteur** : un éclat de lumière là où on la prend, puis la plume tourne en arc
